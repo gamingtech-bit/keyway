@@ -142,10 +142,10 @@ index 0000000..ce72f4e
 +#endif
 diff --git a/Shared/KeywayActivityAttributes.swift b/Shared/KeywayActivityAttributes.swift
 new file mode 100644
-index 0000000..a5061ff
+index 0000000..4684a6f
 --- /dev/null
 +++ b/Shared/KeywayActivityAttributes.swift
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,62 @@
 +//
 +//  KeywayActivityAttributes.swift
 +//  Keyway
@@ -200,9 +200,10 @@ index 0000000..a5061ff
 +
 +    public static func stop()
 +    {
++        guard #available(iOS 16.2, *) else { return }
 +        for activity in Activity<KeywayActivityAttributes>.activities
 +        {
-+            activity.end(nil, dismissalPolicy: .immediate)
++            Task { await activity.end(nil, dismissalPolicy: .immediate) }
 +        }
 +    }
 +}
