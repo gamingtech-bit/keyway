@@ -97,7 +97,7 @@ jobs:
           assert info.get('CFBundleDisplayName') == 'Keyway', info.get('CFBundleDisplayName')
           assert info.get('CFBundleIdentifier') == 'com.SideStore.SideStore'
           app = z.read('Payload/SideStore.app/SideStore')
-          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Sideloaded Apps', b'Keyway Red'):
+          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Non-developer Apple IDs are limited to 3 active apps', b'Keyway Red'):
               assert app.count(marker) >= 1, marker
           icon = z.read('Payload/SideStore.app/AppIcon60x60@2x.png')
           open('/tmp/icon60.png', 'wb').write(icon)
@@ -228,7 +228,7 @@ jobs:
           assert z.testzip() is None, 'zip crc failure'
           fw = 'Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/'
           dylib = z.read(fw + 'SideStore')
-          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Sideloaded Apps', b'Keyway Red'):
+          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Non-developer Apple IDs are limited to 3 active apps', b'Keyway Red'):
               assert dylib.count(marker) >= 1, f'missing marker {marker!r}'
           info = plistlib.loads(z.read('Payload/LiveContainer.app/Info.plist'))
           ss_info = plistlib.loads(z.read(fw + 'Info.plist'))
