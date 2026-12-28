@@ -1,20 +1,20 @@
 diff --git a/AltStore/TabBarController.swift b/AltStore/TabBarController.swift
-index e01c42a..44659b9 100644
+index e01c42a..ac571f7 100644
 --- a/AltStore/TabBarController.swift
 +++ b/AltStore/TabBarController.swift
-@@ -106,6 +106,12 @@ final class TabBarController: UITabBarController
-         self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
-         
-         self.configureSidebarIfNeeded()
-+        
+@@ -98,6 +98,12 @@ final class TabBarController: UITabBarController
+     {
+         super.viewDidLoad()
+         debugLog("[TabBarController] viewDidLoad()")
++
 +        #if !os(tvOS)
 +        if #available(iOS 15.0, *) {
 +            KeywayIntegration.install(in: self)
 +        }
 +        #endif
-     }
-     
-     override func viewWillAppear(_ animated: Bool)
+         
+         let browseNavigationController = self.viewControllers![Tab.browse.rawValue] as! UINavigationController
+         browseNavigationController.tabBarItem.image = UIImage(systemName: "bag")
 diff --git a/AltStore/iOS/Main.storyboard b/AltStore/iOS/Main.storyboard
 index 1c75d4e..52f9618 100644
 --- a/AltStore/iOS/Main.storyboard
