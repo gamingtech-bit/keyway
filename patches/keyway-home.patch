@@ -831,10 +831,10 @@ index 0000000..ff88842
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
 new file mode 100644
-index 0000000..3aa18dc
+index 0000000..2d600c9
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
-@@ -0,0 +1,552 @@
+@@ -0,0 +1,553 @@
 +//
 +//  KeywayHomeView.swift
 +//  Keyway
@@ -1334,14 +1334,14 @@ index 0000000..3aa18dc
 +
 +    private var bottomBar: some View
 +    {
-+        HStack(spacing: 10)
++        HStack(spacing: 8)
 +        {
 +            SwiftUI.Button(action: { model.onFeeds() })
 +            {
 +                Image(systemName: "line.3.horizontal")
-+                    .font(.system(size: 19, weight: .bold))
++                    .font(.system(size: 21, weight: .bold))
 +                    .foregroundColor(.white)
-+                    .frame(width: 54, height: 54)
++                    .frame(width: 56, height: 56)
 +                    .keywayGlass(in: Circle(), interactive: true)
 +            }
 +            .buttonStyle(.plain)
@@ -1350,38 +1350,39 @@ index 0000000..3aa18dc
 +            HStack(spacing: 2)
 +            {
 +                Text("My apps")
-+                    .font(.system(size: 12, weight: .bold))
++                    .font(.system(size: 13, weight: .bold))
 +                    .foregroundColor(.white)
 +                    .padding(.horizontal, 12)
-+                    .frame(height: 40)
++                    .frame(height: 48)
 +                    .background(Capsule().fill(keywayRed.opacity(0.32)))
 +                    .overlay(Capsule().stroke(keywayRed.opacity(0.85), lineWidth: 1))
 +
 +                SwiftUI.Button(action: { model.onAppIDs() })
 +                {
 +                    Text("App IDs")
-+                        .font(.system(size: 12, weight: .semibold))
++                        .font(.system(size: 13, weight: .semibold))
 +                        .foregroundColor(Color.white.opacity(0.85))
 +                        .padding(.horizontal, 11)
-+                        .frame(height: 40)
++                        .frame(height: 48)
 +                }
 +                .buttonStyle(.plain)
 +
 +                SwiftUI.Button(action: { model.onBypass() })
 +                {
 +                    Text("bypass 3 app limit")
-+                        .font(.system(size: 11, weight: .semibold))
++                        .font(.system(size: 12, weight: .semibold))
 +                        .foregroundColor(Color.white.opacity(0.85))
 +                        .lineLimit(1)
-+                        .minimumScaleFactor(0.75)
++                        .minimumScaleFactor(0.7)
 +                        .padding(.horizontal, 11)
-+                        .frame(height: 40)
++                        .frame(height: 48)
 +                }
 +                .buttonStyle(.plain)
 +            }
 +            .padding(4)
-+            .keywayGlass(in: Capsule())
-+            .frame(maxWidth: .infinity)
++            .keywayGlass(in: Capsule(), interactive: true)
++
++            Spacer(minLength: 0)
 +        }
 +    }
 +}
