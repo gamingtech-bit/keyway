@@ -43,12 +43,6 @@ Under the hood the bundle identifier stays `com.SideStore.SideStore`, so App Gro
 
 First sign-in can take a while: that is the identity rotation doing its job. A real error (wrong password, rate limit) stops at once.
 
-## Design
-
-- **Palette:** OLED black `#000000`, accent red `#FF2B2B`. Red only on lines, buttons and active state.
-- **Icon:** ward-W — two mirrored lock-ward teeth split by a keyhole slot. Source-generated at every size from one geometry (`work/keyway/` in the local bench, applied here through `patches/keyway-brand.patch`).
-- **Home (planned, per sketch):** `+ ADD` and Settings at the top, `Sideloaded Apps` title with the Keyway self-update pill, `Refresh All`, two columns — **Active** (installed, `Days: xx`) and **Inactive** (files kept, slot freed, `App size: xx MB`). Tap a card and it morphs open in a liquid-glass sheet. Bottom bar: hamburger that slides My Apps away to reveal Browse + News, and a segmented pill `My apps | App IDs | bypass 3 app limit` (last one is the future lara-f2 hook).
-
 ## Repository layout
 
 ```
