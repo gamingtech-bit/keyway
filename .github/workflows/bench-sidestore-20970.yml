@@ -1,0 +1,90 @@
+name: Bench SideStore build (-20970 fix)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/bench-sidestore-20970.yml'
+      - 'patches/sidesign-grandslam-20970.patch'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SIDESTORE_COMMIT: a6cb0e7b5cbe8ab5feef2a357dc9a6bdd6ad5aa0
+
+jobs:
+  build:
+    name: Build patched SideStore IPA
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch SideStore source at pinned commit
+        run: |
+          git clone https://github.com/SideStore/SideStore.git ss
+          git -C ss checkout "$SIDESTORE_COMMIT"
+          git -C ss submodule update --init --recursive
+          git -C ss log -1 --format='%H %s'
+
+      - name: Install ldid
+        run: brew install ldid
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1.7.0
+        with:
+          xcode-version: "27.2"
+
+      - name: Apply SideSign GrandSlam patch (SideStore/SideSign#13)
+        run: |
+          git -C ss/Dependencies/SideSign apply -v "$GITHUB_WORKSPACE/patches/sidesign-grandslam-20970.patch"
+          git -C ss/Dependencies/SideSign diff --stat
+
+      - name: SideSign tests
+        run: swift test --package-path ss/Dependencies/SideSign 2>&1 | tee sidesign-tests.log
+
+      - name: Build archive
+        run: |
+          set -o pipefail
+          cd ss
+          NSUnbufferedIO=YES make -B build 2>&1 | tee ../build.log
+
+      - name: Fake-sign and package IPA
+        run: |
+          set -o pipefail
+          cd ss
+          make fakesign 2>&1 | tee -a ../build.log
+          make ipa 2>&1 | tee -a ../build.log
+
+      - name: Stamp and checksum
+        run: |
+          unzip -p ss/SideStore.ipa Payload/SideStore.app/Info.plist > /tmp/SideStore-Info.plist
+          VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /tmp/SideStore-Info.plist)
+          BLD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" /tmp/SideStore-Info.plist)
+          MIN=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" /tmp/SideStore-Info.plist)
+          BIN_SHA=$(unzip -p ss/SideStore.ipa Payload/SideStore.app/SideStore | shasum -a 256 | awk '{print $1}')
+          echo "version=$VER build=$BLD minos=$MIN" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "binary_sha256=$BIN_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          cp ss/SideStore.ipa "SideStore-${VER}-${BLD}-grandslam20970.ipa"
+          sha256sum *.ipa | tee SideStore.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: SideStore-grandslam20970-ipa
+          path: |
+            SideStore-*.ipa
+            SideStore.ipa.sha256
+          if-no-files-found: error
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: |
+            build.log
+            sidesign-tests.log
+          if-no-files-found: ignore
