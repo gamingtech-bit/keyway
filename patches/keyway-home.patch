@@ -590,10 +590,10 @@ index 0000000..18bcd86
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeModel.swift b/SideStore/Views/Keyway/KeywayHomeModel.swift
 new file mode 100644
-index 0000000..b8556e5
+index 0000000..92f3632
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeModel.swift
-@@ -0,0 +1,308 @@
+@@ -0,0 +1,320 @@
 +//
 +//  KeywayHomeModel.swift
 +//  Keyway
@@ -673,6 +673,7 @@ index 0000000..b8556e5
 +    @Published private(set) var appIDLimit: Int?
 +    @Published private(set) var appIDTeamLabel: String = ""
 +    @Published private(set) var isLoadingAppIDs = false
++    @Published var appLimitDisabled: Bool = UserDefaults.standard.isAppLimitDisabled
 +
 +    /// True when Keyway is the copy embedded in LiveContainer (escape button shows).
 +    let showsLiveContainerExit: Bool = KeywayLiveContainer.isEmbedded
@@ -682,6 +683,7 @@ index 0000000..b8556e5
 +    var onSettings: () -> Void = {}
 +    var onExitToLiveContainer: () -> Void = {}
 +    var onFeeds: () -> Void = {}
++    var onOpenLaraF2: () -> Void = {}
 +    var onRefreshAll: () -> Void = {}
 +    var onRefreshApp: (String) -> Void = { _ in }
 +    var onActivate: (String) -> Void = { _ in }
@@ -745,6 +747,16 @@ index 0000000..b8556e5
 +        if self.selectedPage == 1 {
 +            self.loadAppIDs()
 +        }
++    }
++
++    func setAppLimitDisabled(_ enabled: Bool)
++    {
++        UserDefaults.standard.isAppLimitDisabled = enabled
++        if UserDefaults.standard.activeAppsLimit != nil {
++            UserDefaults.standard.activeAppsLimit = InstalledApp.freeAccountActiveAppsLimit
++        }
++        self.appLimitDisabled = enabled
++        self.reload()
 +    }
 +
 +    func refreshAppIDs()
@@ -904,10 +916,10 @@ index 0000000..b8556e5
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
 new file mode 100644
-index 0000000..d6aee56
+index 0000000..1c51e2e
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
-@@ -0,0 +1,802 @@
+@@ -0,0 +1,873 @@
 +//
 +//  KeywayHomeView.swift
 +//  Keyway
@@ -1157,34 +1169,89 @@ index 0000000..d6aee56
 +
 +            ScrollView(showsIndicators: false)
 +            {
-+                VStack(alignment: .leading, spacing: 16)
++                VStack(alignment: .leading, spacing: 14)
 +                {
-+                    VStack(alignment: .leading, spacing: 14)
++                    VStack(alignment: .leading, spacing: 16)
 +                    {
-+                        Image(systemName: "lock.open.fill")
-+                            .font(.system(size: 30, weight: .semibold))
-+                            .foregroundColor(keywayRed)
-+                        Text("lara-f2 bypass lands here")
-+                            .font(.system(size: 19, weight: .bold))
++                        HStack(spacing: 12)
++                        {
++                            Image(systemName: "lock.open.fill")
++                                .font(.system(size: 20, weight: .semibold))
++                                .foregroundColor(keywayRed)
++                                .frame(width: 44, height: 44)
++                                .background(Circle().fill(keywayRed.opacity(0.16)))
++                            VStack(alignment: .leading, spacing: 3)
++                            {
++                                Text("lara-f2 bypass")
++                                    .font(.system(size: 18, weight: .bold))
++                                    .foregroundColor(.white)
++                                Text("ANE F2 kernel R/W · iOS 27.0 – 27.2.1")
++                                    .font(.system(size: 12, weight: .medium))
++                                    .foregroundColor(Color.white.opacity(0.5))
++                            }
++                        }
++
++                        VStack(alignment: .leading, spacing: 10)
++                        {
++                            bypassStep(1, "Install lara-f2 (signed with your Apple ID).")
++                            bypassStep(2, "Open lara-f2 → Run Exploit → Initialize System.")
++                            bypassStep(3, "Tap the lara logo → Apps → 3-App Bypass → Bypass.")
++                            bypassStep(4, "Turn on Disable App Limit below, then install away.")
++                        }
++
++                        SwiftUI.Button(action: { model.onOpenLaraF2() })
++                        {
++                            HStack(spacing: 8)
++                            {
++                                Image(systemName: "arrow.up.forward.app.fill").font(.system(size: 14, weight: .bold))
++                                Text("Open lara-f2").font(.system(size: 15, weight: .bold))
++                            }
 +                            .foregroundColor(.white)
-+                        Text("The lara-f2 3-app-limit bypass gets wired into this page in a later build. It frees the 3-app cap on free Apple IDs so every installed app stays usable.")
-+                            .font(.system(size: 14, weight: .medium))
-+                            .foregroundColor(Color.white.opacity(0.65))
++                            .frame(maxWidth: .infinity)
++                            .frame(height: 46)
++                            .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.55), interactive: true)
++                        }
++                        .buttonStyle(.plain)
++                    }
++                    .padding(18)
++                    .frame(maxWidth: .infinity, alignment: .leading)
++                    .keywayGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous), tint: keywayRed.opacity(0.14))
++
++                    VStack(alignment: .leading, spacing: 10)
++                    {
++                        HStack(spacing: 12)
++                        {
++                            VStack(alignment: .leading, spacing: 3)
++                            {
++                                Text("Disable App Limit")
++                                    .font(.system(size: 16, weight: .bold))
++                                    .foregroundColor(.white)
++                                Text(model.appLimitDisabled ? "Keyway ignores the 3-app cap on this device." : "Keyway still enforces the 3-app cap.")
++                                    .font(.system(size: 12, weight: .medium))
++                                    .foregroundColor(Color.white.opacity(0.5))
++                            }
++                            Spacer(minLength: 0)
++                            Toggle("", isOn: Binding(
++                                get: { model.appLimitDisabled },
++                                set: { model.setAppLimitDisabled($0) }
++                            ))
++                            .labelsHidden()
++                            .tint(keywayRed)
++                        }
++
++                        Text("Only switch this on after lara-f2 has cleared Apple's per-app free-profile flag. Keyway stops counting active apps; lara-f2 is what actually frees the limit.")
++                            .font(.system(size: 12, weight: .medium))
++                            .foregroundColor(Color.white.opacity(0.45))
 +                            .fixedSize(horizontal: false, vertical: true)
 +                    }
-+                    .padding(20)
++                    .padding(18)
 +                    .frame(maxWidth: .infinity, alignment: .leading)
-+                    .keywayGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous), tint: keywayRed.opacity(0.16))
++                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black))
++                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(keywayRed.opacity(0.45), lineWidth: 1))
 +
-+                    Text("FOR NOW")
-+                        .font(.system(size: 12, weight: .bold))
-+                        .foregroundColor(Color.white.opacity(0.45))
-+                        .padding(.horizontal, 4)
-+                        .padding(.top, 4)
-+
-+                    Text("Deactivate an app from the My apps page, or turn on Disable App Limit in Settings.")
-+                        .font(.system(size: 14, weight: .medium))
-+                        .foregroundColor(Color.white.opacity(0.65))
++                    Text("Repeat step 3 in lara-f2 for every new app you sideload — Apple's flag is applied per app.")
++                        .font(.system(size: 12, weight: .medium))
++                        .foregroundColor(Color.white.opacity(0.4))
 +                        .fixedSize(horizontal: false, vertical: true)
 +                        .padding(.horizontal, 4)
 +                }
@@ -1192,6 +1259,22 @@ index 0000000..d6aee56
 +                .padding(.top, 18)
 +                .padding(.bottom, 24)
 +            }
++        }
++    }
++
++    private func bypassStep(_ number: Int, _ text: String) -> some View
++    {
++        HStack(alignment: .top, spacing: 10)
++        {
++            Text("\(number)")
++                .font(.system(size: 11, weight: .heavy).monospacedDigit())
++                .foregroundColor(.white)
++                .frame(width: 20, height: 20)
++                .background(Circle().fill(keywayRed.opacity(0.75)))
++            Text(text)
++                .font(.system(size: 13, weight: .medium))
++                .foregroundColor(Color.white.opacity(0.75))
++                .fixedSize(horizontal: false, vertical: true)
 +        }
 +    }
 +
@@ -1712,10 +1795,10 @@ index 0000000..d6aee56
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 new file mode 100644
-index 0000000..dc00e6c
+index 0000000..736236d
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-@@ -0,0 +1,413 @@
+@@ -0,0 +1,434 @@
 +//
 +//  KeywayHomeViewController.swift
 +//  Keyway
@@ -1751,6 +1834,7 @@ index 0000000..dc00e6c
 +        self.model.onSettings = { [weak self] in self?.openSettings() }
 +        self.model.onExitToLiveContainer = { KeywayLiveContainer.returnToLiveContainer() }
 +        self.model.onFeeds = { [weak self] in self?.openFeeds() }
++        self.model.onOpenLaraF2 = { [weak self] in self?.openLaraF2() }
 +        self.model.onRefreshAll = { [weak self] in self?.refreshAll() }
 +        self.model.onRefreshApp = { [weak self] id in self?.refreshApp(id) }
 +        self.model.onActivate = { [weak self] id in self?.activateApp(id) }
@@ -2125,6 +2209,26 @@ index 0000000..dc00e6c
 +            sheet.prefersScrollingExpandsWhenScrolledToEdge = false
 +        }
 +        self.present(feeds, animated: true)
++    }
++
++    // MARK: - 3-app bypass (lara-f2)
++
++    private func openLaraF2()
++    {
++        guard let url = URL(string: "lara://") else { return }
++        UIApplication.shared.open(url, options: [:]) { [weak self] success in
++            guard !success else { return }
++            DispatchQueue.main.async {
++                guard let self else { return }
++                let alert = UIAlertController(
++                    title: NSLocalizedString("lara-f2 not installed", comment: ""),
++                    message: NSLocalizedString("Install lara-f2 first (signed with your Apple ID), run its exploit, then come back here.", comment: ""),
++                    preferredStyle: .alert
++                )
++                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
++                self.present(alert, animated: true)
++            }
++        }
 +    }
 +}
 +
