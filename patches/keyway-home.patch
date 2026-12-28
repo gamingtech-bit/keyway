@@ -225,6 +225,171 @@ index a345720..470bf76 100644
              }
              else if let storeApp = newsItem.storeApp
              {
+diff --git a/AltStore/Settings/Settings.storyboard b/AltStore/Settings/Settings.storyboard
+index 452455a..1aa76bd 100644
+--- a/AltStore/Settings/Settings.storyboard
++++ b/AltStore/Settings/Settings.storyboard
+@@ -24,7 +24,7 @@
+                             <rect key="frame" x="0.0" y="749" width="402" height="125"/>
+                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                             <subviews>
+-                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="900" text="Follow SideStore for updates" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="XFa-MY-7cV">
++                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="900" text="Follow Keyway for updates" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="XFa-MY-7cV">
+                                     <rect key="frame" x="91.666666666666671" y="0.0" width="218.66666666666663" height="20.333333333333332"/>
+                                     <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                     <color key="textColor" white="1" alpha="0.69999999999999996" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+@@ -636,7 +636,7 @@
+                                             <rect key="frame" x="0.0" y="0.0" width="402" height="51"/>
+                                             <autoresizingMask key="autoresizingMask"/>
+                                             <subviews>
+-                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" ambiguous="YES" text="Developers" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="hRA-OK-Vjw">
++                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" ambiguous="YES" text="Credits &amp; thanks" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="hRA-OK-Vjw">
+                                                     <rect key="frame" x="30" y="15.333333333333334" width="86" height="20.333333333333329"/>
+                                                     <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                                     <color key="textColor" white="1" alpha="0.80000000000000004" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+@@ -645,7 +645,7 @@
+                                                 <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" spacing="14" translatesAutoresizingMaskIntoConstraints="NO" id="lx9-35-OSk">
+                                                     <rect key="frame" x="217" y="15.333333333333336" width="155" height="20.333333333333329"/>
+                                                     <subviews>
+-                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" ambiguous="YES" text="SideStore Team" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="JAA-iZ-VGb">
++                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" ambiguous="YES" text="" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="JAA-iZ-VGb">
+                                                             <rect key="frame" x="0.0" y="0.0" width="125.33333333333333" height="20.333333333333332"/>
+                                                             <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="17"/>
+                                                             <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+@@ -1492,7 +1492,7 @@
+                                                         </label>
+                                                     </subviews>
+                                                 </stackView>
+-                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Could not connect to SideStore." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="7L1-AA-2yo">
++                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Could not connect to Keyway." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="7L1-AA-2yo">
+                                                     <rect key="frame" x="0.0" y="24.333333333333336" width="362" height="19"/>
+                                                     <fontDescription key="fontDescription" type="system" pointSize="15"/>
+                                                     <nil key="highlightedColor"/>
+@@ -1528,7 +1528,7 @@
+         <!--Software Licenses-->
+         <scene sceneID="YJd-UT-xxE">
+             <objects>
+-                <viewController id="m4j-ch-w9Y" customClass="LicensesViewController" customModule="SideStore" customModuleProvider="target" sceneMemberID="viewController">
++                <viewController storyboardIdentifier="keywayLicenses" id="m4j-ch-w9Y" customClass="LicensesViewController" customModule="SideStore" customModuleProvider="target" sceneMemberID="viewController">
+                     <view key="view" contentMode="scaleToFill" id="5un-bm-kB5">
+                         <rect key="frame" x="0.0" y="0.0" width="402" height="874"/>
+                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+diff --git a/AltStore/Settings/SettingsViewController.swift b/AltStore/Settings/SettingsViewController.swift
+index 3abdb14..a14ecbf 100644
+--- a/AltStore/Settings/SettingsViewController.swift
++++ b/AltStore/Settings/SettingsViewController.swift
+@@ -599,7 +599,7 @@ private extension SettingsViewController
+             }
+             else
+             {
+-                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Sign in with your Apple ID to download apps from SideStore.", comment: "")
++                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Sign in with your Apple ID to download apps from Keyway.", comment: "")
+             }
+             
+         case .patreon:
+@@ -609,7 +609,7 @@ private extension SettingsViewController
+             }
+             else
+             {
+-                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Support the SideStore Team by following our socials or becoming a patron!", comment: "")
++                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Support the Keyway project by following updates or becoming a patron!", comment: "")
+             }
+ 
+         case .account:
+@@ -626,7 +626,7 @@ private extension SettingsViewController
+             }
+             else
+             {
+-                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Enable Background Refresh to automatically refresh apps in the background when connected to Wi-Fi. \n\nEnable Disable Idle Timeout to allow SideStore to keep your device awake during a refresh or install of any apps.", comment: "")
++                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Enable Background Refresh to automatically refresh apps in the background when connected to Wi-Fi. \n\nEnable Disable Idle Timeout to allow Keyway to keep your device awake during a refresh or install of any apps.", comment: "")
+             }
+             
+         case .display:
+@@ -636,7 +636,7 @@ private extension SettingsViewController
+             }
+             else
+             {
+-                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Personalize your SideStore experience by choosing an alternate app icon.", comment: "")
++                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Personalize your Keyway experience by choosing an alternate app icon.", comment: "")
+             }
+             
+             
+@@ -888,7 +888,7 @@ private extension SettingsViewController
+     func clearCache()
+     {
+         let makeCacheTitle: (String) -> String = { sizeString in
+-            String(format: NSLocalizedString("Are you sure you want to clear SideStore's cache?\n\nCache Size: %@", comment: ""), sizeString)
++            String(format: NSLocalizedString("Are you sure you want to clear Keyway's cache?\n\nCache Size: %@", comment: ""), sizeString)
+         }
+         let alertController = UIAlertController(title: makeCacheTitle(NSLocalizedString("Calculating…", comment: "")),
+                                                 message: NSLocalizedString("This will remove all temporary files as well as backups for uninstalled apps.", comment: ""),
+@@ -1014,6 +1014,21 @@ private extension SettingsViewController
+ 
+ private extension SettingsViewController
+ {
++    private func openKeywayCredits()
++    {
++        let credits = KeywayCreditsView(onOpenLicenses: { [weak self] in
++            guard let self else { return }
++            let storyboard = UIStoryboard(name: "Settings", bundle: nil)
++            if let licenses = storyboard.instantiateViewController(withIdentifier: "keywayLicenses") as? UIViewController {
++                self.navigationController?.pushViewController(licenses, animated: true)
++            }
++        })
++        let vc = UIHostingController(rootView: credits)
++        vc.title = "Credits"
++        vc.view.backgroundColor = .settingsBackground
++        self.navigationController?.pushViewController(vc, animated: true)
++    }
++
+     @objc func openPatreonSettings(_ notification: Notification)
+     {
+         guard self.presentedViewController == nil else { return }
+@@ -1101,6 +1116,7 @@ extension SettingsViewController
+         case .signIn: return (self.activeTeam == nil) ? 1 : 0
+         case .account: return (self.activeTeam == nil) ? 0 : (self.accountStatus == .completed ? 3 : 4)
+         case .appRefresh: return AppRefreshRow.allCases.count
++        case .credits: return 1
+         case .advancedSettings: return AdvancedSettingsRow.allCases.count
+         default: return super.tableView(tableView, numberOfRowsInSection: section.rawValue)
+         }
+@@ -1297,14 +1313,7 @@ extension SettingsViewController
+             }
+             
+         case .credits:
+-            let row = CreditsRow.allCases[indexPath.row]
+-            switch row
+-            {
+-            case .developer: self.openTwitter(username: "sidestoreio")
+-            case .operations: self.openTwitter(username: "sidestoreio")
+-            case .designer: self.openTwitter(username: "lit_ritt")
+-            case .softwareLicenses: break
+-            }
++            self.openKeywayCredits()
+             
+             if let selectedIndexPath = self.tableView.indexPathForSelectedRow
+             {
+@@ -1338,9 +1347,9 @@ extension SettingsViewController
+ 
+                         // TODO: MARKETING_VERSION is going to be set anyways so this needs to be fixed for beta
+                         if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+-                            mailViewController.setSubject("SideStore Beta \(version) Feedback")
++                            mailViewController.setSubject("Keyway Beta \(version) Feedback")
+                         } else {
+-                            mailViewController.setSubject("SideStore Beta Feedback")
++                            mailViewController.setSubject("Keyway Beta Feedback")
+                         }
+ 
+                        self.present(mailViewController, animated: true, completion: nil)
+@@ -1392,7 +1401,7 @@ extension SettingsViewController
+                     selected: UserDefaults.standard.menuAnisetteURL,
+                     onResetAdiPb: { [weak self] in
+                         guard let self = self else { return }
+-                        ToastView(text: "Cleared adi.pb!", detailText: "You will need to log back into Apple ID in SideStore.")
++                        ToastView(text: "Cleared adi.pb!", detailText: "You will need to log back into Apple ID in Keyway.")
+                             .show(in: self)
+                     }
+                 )
 diff --git a/AltStore/Sources/SourceDetailContentViewController.swift b/AltStore/Sources/SourceDetailContentViewController.swift
 index 10229cd..52cac93 100644
 --- a/AltStore/Sources/SourceDetailContentViewController.swift
@@ -265,6 +430,28 @@ index 10229cd..52cac93 100644
              }
              else if let storeApp = newsItem.storeApp
              {
+diff --git a/AltStore/Sources/SourcesViewController.swift b/AltStore/Sources/SourcesViewController.swift
+index b9d01d0..288d1f7 100644
+--- a/AltStore/Sources/SourcesViewController.swift
++++ b/AltStore/Sources/SourcesViewController.swift
+@@ -76,7 +76,7 @@ final class SourcesViewController: UICollectionViewController
+         self.placeholderView = PlaceholderView(frame: .zero)
+         self.placeholderView.translatesAutoresizingMaskIntoConstraints = false
+         self.placeholderView.textLabel.text = NSLocalizedString("Add More Sources!", comment: "")
+-        self.placeholderView.detailTextLabel.text = NSLocalizedString("Sources determine what apps are available in SideStore. The more sources you add, the better your SideStore experience will be.\n\nDon’t know where to start? Try adding one of our Recommended Sources!", comment: "")
++        self.placeholderView.detailTextLabel.text = NSLocalizedString("Sources determine what apps are available in Keyway. The more sources you add, the better your Keyway experience will be.\n\nDon’t know where to start? Try adding one of our Recommended Sources!", comment: "")
+         self.placeholderView.detailTextLabel.textAlignment = .natural
+         backgroundView.addSubview(self.placeholderView)
+         
+@@ -396,7 +396,7 @@ private extension SourcesViewController
+                     case .failure(let error) where error is CancellationError: break
+                         
+                     case .failure(var error as SourceError):
+-                        let title = String(format: NSLocalizedString("“%@” could not be added to SideStore.", comment: ""), error.$source.name)
++                        let title = String(format: NSLocalizedString("“%@” could not be added to Keyway.", comment: ""), error.$source.name)
+                         error.errorTitle = title
+                         self.present(error)
+                         
 diff --git a/AltStore/TabBarController.swift b/AltStore/TabBarController.swift
 index e01c42a..ac571f7 100644
 --- a/AltStore/TabBarController.swift
@@ -295,12 +482,184 @@ index 1c75d4e..52f9618 100644
                      <collectionView key="view" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" dataMode="prototypes" id="v1r-C8-h6h">
                          <rect key="frame" x="0.0" y="0.0" width="375" height="647"/>
                          <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+diff --git a/SideStore/AppConstants.swift b/SideStore/AppConstants.swift
+index de03a9c..a3ebfa7 100644
+--- a/SideStore/AppConstants.swift
++++ b/SideStore/AppConstants.swift
+@@ -139,8 +139,8 @@ public enum AppConstants {
+         public static let pairingDocumentation      = URL(string: "https://docs.sidestore.io/docs/advanced/pairing-file")!
+         public static let errorCodesDocumentation   = URL(string: "https://docs.sidestore.io/docs/troubleshooting/error-codes")!
+         public static let sideStoreWebsite          = URL(string: "https://sidestore.io")!
+-        public static let sideStoreGitHub           = URL(string: "https://github.com/SideStore")!
+-        public static let sideStoreIssues           = URL(string: "https://github.com/SideStore/SideStore/issues")!
++        public static let sideStoreGitHub           = URL(string: "https://github.com/gamingtech-bit/keyway")!
++        public static let sideStoreIssues           = URL(string: "https://github.com/gamingtech-bit/keyway/issues")!
+         public static let sideStoreDiscord          = URL(string: "https://discord.gg/sidestore-949183273383395328")!
+     }
+ 
+diff --git a/SideStore/Views/Keyway/KeywayCreditsView.swift b/SideStore/Views/Keyway/KeywayCreditsView.swift
+new file mode 100644
+index 0000000..4ec0ff0
+--- /dev/null
++++ b/SideStore/Views/Keyway/KeywayCreditsView.swift
+@@ -0,0 +1,151 @@
++//
++//  KeywayCreditsView.swift
++//  Keyway
++//
++//  Credits page: the original SideStore team, AltStore, and the engineering this fork leans on.
++//
++
++#if !os(tvOS)
++
++import SwiftUI
++
++struct KeywayCreditsView: View
++{
++    let onOpenLicenses: () -> Void
++
++    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
++
++    var body: some View
++    {
++        ZStack
++        {
++            Color.black.ignoresSafeArea()
++
++            ScrollView(showsIndicators: false)
++            {
++                VStack(alignment: .leading, spacing: 16)
++                {
++                    Text("Keyway is a fork of SideStore, which is itself a fork of AltStore. None of this exists without their work.")
++                        .font(.system(size: 13, weight: .medium))
++                        .foregroundColor(Color.white.opacity(0.6))
++                        .fixedSize(horizontal: false, vertical: true)
++                        .padding(.horizontal, 4)
++
++                    creditCard(
++                        header: "SIDESTORE",
++                        title: "The team that built the store Keyway stands on",
++                        rows: [
++                            ("SideStore Team", "Developers & maintainers"),
++                            ("Fabian (thdev)", "UI Designer"),
++                            ("Chris (LitRitt)", "Asset Designer"),
++                            ("SideStore contributors", "Developers, testers, translators & anisette hosts"),
++                        ]
++                    )
++
++                    creditCard(
++                        header: "ALTSTORE",
++                        title: "The original foundation",
++                        rows: [
++                            ("Riley Testut", "Creator of AltStore"),
++                        ]
++                    )
++
++                    creditCard(
++                        header: "ENGINEERING",
++                        title: "Fixes and tools Keyway leans on",
++                        rows: [
++                            ("BariStore", "Sign-in failover logic (MIT)"),
++                            ("isideload & SideSign contributors", "GrandSlam client identity findings"),
++                            ("Ping-2o & lara-f2 contributors", "3-app bypass toolbox"),
++                            ("LiveContainer", "Embedding & runtime"),
++                        ]
++                    )
++
++                    SwiftUI.Button(action: onOpenLicenses)
++                    {
++                        HStack(spacing: 10)
++                        {
++                            Image(systemName: "doc.text.fill")
++                                .font(.system(size: 15, weight: .semibold))
++                                .foregroundColor(keywayRed)
++                            Text("Software Licenses")
++                                .font(.system(size: 15, weight: .semibold))
++                                .foregroundColor(.white)
++                            Spacer(minLength: 0)
++                            Image(systemName: "chevron.right")
++                                .font(.system(size: 12, weight: .bold))
++                                .foregroundColor(Color.white.opacity(0.35))
++                        }
++                        .padding(.horizontal, 16)
++                        .frame(height: 52)
++                        .keywayGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
++                    }
++                    .buttonStyle(.plain)
++
++                    Text("Keyway is licensed under AGPL-3.0, the same license SideStore and LiveContainer ship under.")
++                        .font(.system(size: 11, weight: .medium))
++                        .foregroundColor(Color.white.opacity(0.38))
++                        .fixedSize(horizontal: false, vertical: true)
++                        .padding(.horizontal, 4)
++                }
++                .padding(.horizontal, 16)
++                .padding(.top, 10)
++                .padding(.bottom, 28)
++            }
++        }
++        .navigationTitle("Credits")
++        #if !os(tvOS)
++        .navigationBarTitleDisplayMode(.inline)
++        #endif
++        .preferredColorScheme(.dark)
++    }
++
++    private func creditCard(header: String, title: String, rows: [(name: String, role: String)]) -> some View
++    {
++        VStack(alignment: .leading, spacing: 12)
++        {
++            VStack(alignment: .leading, spacing: 3)
++            {
++                Text(header)
++                    .font(.system(size: 11, weight: .heavy))
++                    .kerning(0.8)
++                    .foregroundColor(keywayRed)
++                Text(title)
++                    .font(.system(size: 15, weight: .bold))
++                    .foregroundColor(.white)
++                    .fixedSize(horizontal: false, vertical: true)
++            }
++
++            VStack(spacing: 8)
++            {
++                ForEach(Array(rows.enumerated()), id: \.offset)
++                { _, row in
++                    HStack(alignment: .firstTextBaseline, spacing: 10)
++                    {
++                        VStack(alignment: .leading, spacing: 2)
++                        {
++                            Text(row.name)
++                                .font(.system(size: 14, weight: .semibold))
++                                .foregroundColor(.white)
++                            Text(row.role)
++                                .font(.system(size: 12, weight: .medium))
++                                .foregroundColor(Color.white.opacity(0.5))
++                                .fixedSize(horizontal: false, vertical: true)
++                        }
++                        Spacer(minLength: 0)
++                    }
++                    .padding(.horizontal, 12)
++                    .padding(.vertical, 9)
++                    .frame(maxWidth: .infinity, alignment: .leading)
++                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black))
++                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(keywayRed.opacity(0.28), lineWidth: 1))
++                }
++            }
++        }
++        .padding(16)
++        .frame(maxWidth: .infinity, alignment: .leading)
++        .keywayGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), tint: keywayRed.opacity(0.12))
++    }
++}
++
++#endif
 diff --git a/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift b/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
 new file mode 100644
-index 0000000..8429039
+index 0000000..9a5fd28
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,93 @@
 +//
 +//  KeywayFeedsHeaderView.swift
 +//  Keyway
@@ -320,6 +679,8 @@ index 0000000..8429039
 +    let onSelectBrowse: () -> Void
 +    let onSelectNews: () -> Void
 +    let onSources: () -> Void
++    let showsAddSource: Bool
++    let onAddSource: () -> Void
 +
 +    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
 +
@@ -346,6 +707,20 @@ index 0000000..8429039
 +            .padding(4)
 +            .keywayGlass(in: Capsule())
 +            .frame(maxWidth: .infinity)
++
++            if showsAddSource
++            {
++                SwiftUI.Button(action: onAddSource)
++                {
++                    Image(systemName: "plus")
++                        .font(.system(size: 16, weight: .bold))
++                        .foregroundColor(.white)
++                        .frame(width: 44, height: 44)
++                        .keywayGlass(in: Circle(), tint: keywayRed.opacity(0.45), interactive: true)
++                }
++                .buttonStyle(.plain)
++                .accessibilityLabel("Add Source")
++            }
 +
 +            SwiftUI.Button(action: onSources)
 +            {
@@ -380,10 +755,10 @@ index 0000000..8429039
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayFeedsViewController.swift b/SideStore/Views/Keyway/KeywayFeedsViewController.swift
 new file mode 100644
-index 0000000..18bcd86
+index 0000000..775dc58
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayFeedsViewController.swift
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,214 @@
 +//
 +//  KeywayFeedsViewController.swift
 +//  Keyway
@@ -441,7 +816,9 @@ index 0000000..18bcd86
 +            onClose: { [weak self] in self?.close() },
 +            onSelectBrowse: { [weak self] in self?.show(.browse) },
 +            onSelectNews: { [weak self] in self?.show(.news) },
-+            onSources: { [weak self] in self?.show(.sources) }
++            onSources: { [weak self] in self?.show(.sources) },
++            showsAddSource: false,
++            onAddSource: { [weak self] in self?.addSource() }
 +        )
 +        let host = UIHostingController(rootView: header)
 +        host.view.backgroundColor = .clear
@@ -560,8 +937,16 @@ index 0000000..18bcd86
 +            onClose: { [weak self] in self?.close() },
 +            onSelectBrowse: { [weak self] in self?.show(.browse) },
 +            onSelectNews: { [weak self] in self?.show(.news) },
-+            onSources: { [weak self] in self?.show(.sources) }
++            onSources: { [weak self] in self?.show(.sources) },
++            showsAddSource: self.segment == .sources,
++            onAddSource: { [weak self] in self?.addSource() }
 +        )
++    }
++
++    private func addSource()
++    {
++        guard let sources = self.sourcesNav.viewControllers.first as? SourcesViewController else { return }
++        sources.performSegue(withIdentifier: "addSource", sender: nil)
 +    }
 +
 +    private func updateChrome()
