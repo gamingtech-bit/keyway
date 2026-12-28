@@ -590,10 +590,10 @@ index 0000000..18bcd86
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeModel.swift b/SideStore/Views/Keyway/KeywayHomeModel.swift
 new file mode 100644
-index 0000000..4220532
+index 0000000..b8556e5
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeModel.swift
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,308 @@
 +//
 +//  KeywayHomeModel.swift
 +//  Keyway
@@ -643,12 +643,36 @@ index 0000000..4220532
 +
 +    @Published private(set) var active: [AppItem] = []
 +    @Published private(set) var inactive: [AppItem] = []
++    struct AppIDItem: Identifiable, Equatable
++    {
++        let id: String
++        let name: String
++        let bundleIdentifier: String
++        let expirationDate: Date?
++
++        var expiresText: String
++        {
++            guard let expirationDate else { return "—" }
++            let interval = expirationDate.timeIntervalSinceNow
++            if interval <= 0 { return "Expired" }
++            let days = Int(interval / 86_400)
++            if days >= 1 { return "\(days)d left" }
++            let hours = max(1, Int(interval / 3_600))
++            return "\(hours)h left"
++        }
++    }
++
++    @Published var selectedPage: Int = 0
 +    @Published var expandedID: String?
 +    @Published var isRefreshing = false
 +    @Published var isInstalling = false
 +    @Published var busyIDs: Set<String> = []
 +    @Published var installProgress: Double?
 +    @Published var installName: String?
++    @Published private(set) var appIDs: [AppIDItem] = []
++    @Published private(set) var appIDLimit: Int?
++    @Published private(set) var appIDTeamLabel: String = ""
++    @Published private(set) var isLoadingAppIDs = false
 +
 +    /// True when Keyway is the copy embedded in LiveContainer (escape button shows).
 +    let showsLiveContainerExit: Bool = KeywayLiveContainer.isEmbedded
@@ -658,8 +682,6 @@ index 0000000..4220532
 +    var onSettings: () -> Void = {}
 +    var onExitToLiveContainer: () -> Void = {}
 +    var onFeeds: () -> Void = {}
-+    var onAppIDs: () -> Void = {}
-+    var onBypass: () -> Void = {}
 +    var onRefreshAll: () -> Void = {}
 +    var onRefreshApp: (String) -> Void = { _ in }
 +    var onActivate: (String) -> Void = { _ in }
@@ -718,6 +740,51 @@ index 0000000..4220532
 +
 +        if let expandedID, !(active + inactive).contains(where: { $0.id == expandedID }) {
 +            self.expandedID = nil
++        }
++
++        if self.selectedPage == 1 {
++            self.loadAppIDs()
++        }
++    }
++
++    func refreshAppIDs()
++    {
++        self.loadAppIDs()
++        AppManager.shared.syncAppIDs { [weak self] _ in
++            Task { @MainActor in self?.loadAppIDs() }
++        }
++    }
++
++    func loadAppIDs()
++    {
++        Task { @MainActor [weak self] in
++            guard let self else { return }
++            self.isLoadingAppIDs = true
++            defer { self.isLoadingAppIDs = false }
++
++            let team = try? await AuthManager.shared.getAuthenticatedTeam()
++
++            let context = DatabaseManager.shared.viewContext
++            let request = AppID.fetchRequest()
++            if let team {
++                request.predicate = NSPredicate(format: "%K == %@", #keyPath(AppID.team.identifier), team.identifier)
++            } else {
++                request.predicate = NSPredicate(value: false)
++            }
++            let fetched = (try? context.fetch(request)) ?? []
++            let sorted = fetched.sorted {
++                ($0.name.lowercased(), $0.bundleIdentifier.lowercased()) < ($1.name.lowercased(), $1.bundleIdentifier.lowercased())
++            }
++            self.appIDs = sorted.map {
++                AppIDItem(
++                    id: $0.identifier.isEmpty ? "\($0.bundleIdentifier)-\($0.name)" : $0.identifier,
++                    name: $0.name,
++                    bundleIdentifier: $0.bundleIdentifier,
++                    expirationDate: $0.expirationDate
++                )
++            }
++            self.appIDLimit = (team?.type == .free) ? Team.maximumFreeAppIDs : nil
++            self.appIDTeamLabel = team?.name ?? ""
 +        }
 +    }
 +
@@ -837,10 +904,10 @@ index 0000000..4220532
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
 new file mode 100644
-index 0000000..2055d97
+index 0000000..d6aee56
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
-@@ -0,0 +1,603 @@
+@@ -0,0 +1,802 @@
 +//
 +//  KeywayHomeView.swift
 +//  Keyway
@@ -901,32 +968,27 @@ index 0000000..2055d97
 +                    .padding(.horizontal, 18)
 +                    .padding(.top, 8)
 +
-+                titleRow
-+                    .padding(.horizontal, 18)
-+                    .padding(.top, 14)
-+
-+                refreshRow
-+                    .padding(.top, 14)
-+
-+                if let progress = model.installProgress
++                TabView(selection: $model.selectedPage)
 +                {
-+                    installProgressBar(progress)
-+                        .padding(.horizontal, 16)
-+                        .padding(.top, 12)
-+                        .transition(.opacity.combined(with: .move(edge: .top)))
-+                }
++                    myAppsPage
++                        .tag(0)
 +
-+                ScrollView(showsIndicators: false)
-+                {
-+                    columns
-+                        .padding(.horizontal, 16)
-+                        .padding(.top, 18)
-+                        .padding(.bottom, 24)
++                    appIDsPage
++                        .tag(1)
++
++                    bypassPage
++                        .tag(2)
 +                }
++                .tabViewStyle(.page(indexDisplayMode: .never))
 +
 +                bottomBar
 +                    .padding(.horizontal, 16)
 +                    .padding(.bottom, 8)
++            }
++            .onChange(of: model.selectedPage) { page in
++                if page == 1 {
++                    model.refreshAppIDs()
++                }
 +            }
 +
 +            if let expanded = expandedItem
@@ -941,6 +1003,204 @@ index 0000000..2055d97
 +    {
 +        guard let id = model.expandedID else { return nil }
 +        return model.item(for: id)
++    }
++
++    // MARK: - Pages
++
++    private var myAppsPage: some View
++    {
++        VStack(spacing: 0)
++        {
++            titleRow
++                .padding(.horizontal, 18)
++                .padding(.top, 14)
++
++            refreshRow
++                .padding(.top, 14)
++
++            if let progress = model.installProgress
++            {
++                installProgressBar(progress)
++                    .padding(.horizontal, 16)
++                    .padding(.top, 12)
++                    .transition(.opacity.combined(with: .move(edge: .top)))
++            }
++
++            ScrollView(showsIndicators: false)
++            {
++                columns
++                    .padding(.horizontal, 16)
++                    .padding(.top, 18)
++                    .padding(.bottom, 24)
++            }
++        }
++    }
++
++    private var appIDsPage: some View
++    {
++        VStack(alignment: .leading, spacing: 0)
++        {
++            HStack(alignment: .center, spacing: 10)
++            {
++                Text("App IDs")
++                    .font(.system(size: 33, weight: .heavy))
++                    .foregroundColor(.white)
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.7)
++
++                Spacer(minLength: 0)
++
++                if let limit = model.appIDLimit
++                {
++                    Text("\(model.appIDs.count) / \(limit)")
++                        .font(.system(size: 14, weight: .bold).monospacedDigit())
++                        .foregroundColor(keywayRed)
++                        .padding(.horizontal, 12)
++                        .frame(height: 30)
++                        .background(Capsule().fill(keywayRed.opacity(0.14)))
++                        .overlay(Capsule().stroke(keywayRed.opacity(0.5), lineWidth: 1))
++                }
++                else if !model.appIDs.isEmpty
++                {
++                    Text("\(model.appIDs.count)")
++                        .font(.system(size: 14, weight: .bold).monospacedDigit())
++                        .foregroundColor(keywayRed)
++                        .padding(.horizontal, 12)
++                        .frame(height: 30)
++                        .background(Capsule().fill(keywayRed.opacity(0.14)))
++                        .overlay(Capsule().stroke(keywayRed.opacity(0.5), lineWidth: 1))
++                }
++            }
++            .padding(.horizontal, 18)
++            .padding(.top, 14)
++
++            Text(model.appIDLimit != nil
++                 ? "Free accounts can hold 10 App IDs at a time. They expire after a week; Keyway renews them for active apps."
++                 : "Paid accounts have unlimited App IDs that never expire.")
++                .font(.system(size: 12, weight: .medium))
++                .foregroundColor(Color.white.opacity(0.45))
++                .fixedSize(horizontal: false, vertical: true)
++                .padding(.horizontal, 18)
++                .padding(.top, 6)
++
++            ScrollView(showsIndicators: false)
++            {
++                VStack(spacing: 10)
++                {
++                    if model.isLoadingAppIDs && model.appIDs.isEmpty
++                    {
++                        ProgressView()
++                            .progressViewStyle(CircularProgressViewStyle(tint: keywayRed))
++                            .padding(.top, 40)
++                    }
++                    else if model.appIDs.isEmpty
++                    {
++                        Text("No App IDs yet.\nThey show up here once Keyway registers apps with Apple.")
++                            .font(.system(size: 13, weight: .medium))
++                            .foregroundColor(Color.white.opacity(0.4))
++                            .multilineTextAlignment(.center)
++                            .frame(maxWidth: .infinity)
++                            .padding(.top, 50)
++                    }
++                    else
++                    {
++                        ForEach(model.appIDs)
++                        { appID in
++                            HStack(alignment: .center, spacing: 12)
++                            {
++                                VStack(alignment: .leading, spacing: 3)
++                                {
++                                    Text(appID.name)
++                                        .font(.system(size: 15, weight: .semibold))
++                                        .foregroundColor(.white)
++                                        .lineLimit(1)
++                                    Text(appID.bundleIdentifier)
++                                        .font(.system(size: 11, weight: .regular))
++                                        .foregroundColor(Color.white.opacity(0.45))
++                                        .lineLimit(1)
++                                        .truncationMode(.middle)
++                                }
++                                Spacer(minLength: 0)
++                                Text(appID.expiresText)
++                                    .font(.system(size: 11, weight: .bold))
++                                    .foregroundColor(keywayRed)
++                                    .padding(.horizontal, 10)
++                                    .frame(height: 24)
++                                    .background(Capsule().fill(keywayRed.opacity(0.14)))
++                                    .overlay(Capsule().stroke(keywayRed.opacity(0.5), lineWidth: 1))
++                            }
++                            .padding(.horizontal, 14)
++                            .padding(.vertical, 12)
++                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black))
++                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(keywayRed.opacity(0.35), lineWidth: 1))
++                        }
++                    }
++                }
++                .padding(.horizontal, 16)
++                .padding(.top, 16)
++                .padding(.bottom, 24)
++            }
++        }
++    }
++
++    private var bypassPage: some View
++    {
++        VStack(alignment: .leading, spacing: 0)
++        {
++            Text("Bypass 3 App Limit")
++                .font(.system(size: 33, weight: .heavy))
++                .foregroundColor(.white)
++                .lineLimit(1)
++                .minimumScaleFactor(0.65)
++                .padding(.horizontal, 18)
++                .padding(.top, 14)
++
++            ScrollView(showsIndicators: false)
++            {
++                VStack(alignment: .leading, spacing: 16)
++                {
++                    VStack(alignment: .leading, spacing: 14)
++                    {
++                        Image(systemName: "lock.open.fill")
++                            .font(.system(size: 30, weight: .semibold))
++                            .foregroundColor(keywayRed)
++                        Text("lara-f2 bypass lands here")
++                            .font(.system(size: 19, weight: .bold))
++                            .foregroundColor(.white)
++                        Text("The lara-f2 3-app-limit bypass gets wired into this page in a later build. It frees the 3-app cap on free Apple IDs so every installed app stays usable.")
++                            .font(.system(size: 14, weight: .medium))
++                            .foregroundColor(Color.white.opacity(0.65))
++                            .fixedSize(horizontal: false, vertical: true)
++                    }
++                    .padding(20)
++                    .frame(maxWidth: .infinity, alignment: .leading)
++                    .keywayGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous), tint: keywayRed.opacity(0.16))
++
++                    Text("FOR NOW")
++                        .font(.system(size: 12, weight: .bold))
++                        .foregroundColor(Color.white.opacity(0.45))
++                        .padding(.horizontal, 4)
++                        .padding(.top, 4)
++
++                    Text("Deactivate an app from the My apps page, or turn on Disable App Limit in Settings.")
++                        .font(.system(size: 14, weight: .medium))
++                        .foregroundColor(Color.white.opacity(0.65))
++                        .fixedSize(horizontal: false, vertical: true)
++                        .padding(.horizontal, 4)
++                }
++                .padding(.horizontal, 18)
++                .padding(.top, 18)
++                .padding(.bottom, 24)
++            }
++        }
++    }
++
++    private func selectPage(_ page: Int)
++    {
++        withAnimation(.spring(response: 0.35, dampingFraction: 0.9))
++        {
++            model.selectedPage = page
++        }
 +    }
 +
 +    // MARK: - Top
@@ -1406,50 +1666,56 @@ index 0000000..2055d97
 +
 +            HStack(spacing: 6)
 +            {
-+                Text("My apps")
-+                    .font(.system(size: 13, weight: .bold))
-+                    .foregroundColor(.white)
-+                    .padding(.horizontal, 12)
-+                    .frame(height: 56)
-+                    .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.55), interactive: true)
-+
-+                SwiftUI.Button(action: { model.onAppIDs() })
-+                {
-+                    Text("App IDs")
-+                        .font(.system(size: 13, weight: .semibold))
-+                        .foregroundColor(.white)
-+                        .padding(.horizontal, 11)
-+                        .frame(height: 56)
-+                        .keywayGlass(in: Capsule(), interactive: true)
-+                }
-+                .buttonStyle(.plain)
-+
-+                SwiftUI.Button(action: { model.onBypass() })
-+                {
-+                    Text("bypass 3 app limit")
-+                        .font(.system(size: 12, weight: .semibold))
-+                        .foregroundColor(.white)
-+                        .lineLimit(1)
-+                        .minimumScaleFactor(0.7)
-+                        .padding(.horizontal, 11)
-+                        .frame(height: 56)
-+                        .keywayGlass(in: Capsule(), interactive: true)
-+                }
-+                .buttonStyle(.plain)
++                segmentPill("My apps", page: 0, fontSize: 13, weight: .bold, horizontalPadding: 12)
++                segmentPill("App IDs", page: 1, fontSize: 13, weight: .semibold, horizontalPadding: 11)
++                segmentPill("bypass 3 app limit", page: 2, fontSize: 12, weight: .semibold, horizontalPadding: 11, minScale: 0.7)
 +            }
 +
 +            Spacer(minLength: 0)
 +        }
++    }
++
++    private func segmentPill(_ title: String, page: Int, fontSize: CGFloat, weight: Font.Weight, horizontalPadding: CGFloat, minScale: CGFloat = 1.0) -> some View
++    {
++        let selected = model.selectedPage == page
++        return SwiftUI.Button(action: { selectPage(page) })
++        {
++            if selected
++            {
++                // Selected: keeps the red outlined look (dark red fill + red ring).
++                Text(title)
++                    .font(.system(size: fontSize, weight: weight))
++                    .foregroundColor(.white)
++                    .lineLimit(1)
++                    .minimumScaleFactor(minScale)
++                    .padding(.horizontal, horizontalPadding)
++                    .frame(height: 56)
++                    .background(Capsule().fill(keywayRed.opacity(0.32)))
++                    .overlay(Capsule().stroke(keywayRed.opacity(0.85), lineWidth: 1))
++            }
++            else
++            {
++                Text(title)
++                    .font(.system(size: fontSize, weight: weight))
++                    .foregroundColor(.white)
++                    .lineLimit(1)
++                    .minimumScaleFactor(minScale)
++                    .padding(.horizontal, horizontalPadding)
++                    .frame(height: 56)
++                    .keywayGlass(in: Capsule(), interactive: true)
++            }
++        }
++        .buttonStyle(.plain)
 +    }
 +}
 +
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 new file mode 100644
-index 0000000..34abf25
+index 0000000..dc00e6c
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-@@ -0,0 +1,443 @@
+@@ -0,0 +1,413 @@
 +//
 +//  KeywayHomeViewController.swift
 +//  Keyway
@@ -1485,8 +1751,6 @@ index 0000000..34abf25
 +        self.model.onSettings = { [weak self] in self?.openSettings() }
 +        self.model.onExitToLiveContainer = { KeywayLiveContainer.returnToLiveContainer() }
 +        self.model.onFeeds = { [weak self] in self?.openFeeds() }
-+        self.model.onAppIDs = { [weak self] in self?.openAppIDs() }
-+        self.model.onBypass = { [weak self] in self?.showBypassPlaceholder() }
 +        self.model.onRefreshAll = { [weak self] in self?.refreshAll() }
 +        self.model.onRefreshApp = { [weak self] id in self?.refreshApp(id) }
 +        self.model.onActivate = { [weak self] id in self?.activateApp(id) }
@@ -1861,34 +2125,6 @@ index 0000000..34abf25
 +            sheet.prefersScrollingExpandsWhenScrolledToEdge = false
 +        }
 +        self.present(feeds, animated: true)
-+    }
-+
-+    private func openAppIDs()
-+    {
-+        Task { @MainActor in
-+            let team = try? await AuthManager.shared.getAuthenticatedTeam()
-+
-+            let storyboard = UIStoryboard(name: "Main", bundle: nil)
-+            guard let appIDs = storyboard.instantiateViewController(withIdentifier: "keywayAppIDs") as? AppIDsViewController else { return }
-+
-+            appIDs.activeTeam = team
-+            let nav = UINavigationController(rootViewController: appIDs)
-+            nav.modalPresentationStyle = .fullScreen
-+            nav.navigationBar.tintColor = .altPrimary
-+            nav.view.tintColor = .altPrimary
-+            self.present(nav, animated: true)
-+        }
-+    }
-+
-+    private func showBypassPlaceholder()
-+    {
-+        let alert = UIAlertController(
-+            title: NSLocalizedString("Bypass 3 App Limit", comment: ""),
-+            message: NSLocalizedString("lara-f2 bypass lands in a later Keyway build. For now, deactivate an app or enable Disable App Limit in Settings.", comment: ""),
-+            preferredStyle: .alert
-+        )
-+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
-+        self.present(alert, animated: true)
 +    }
 +}
 +
