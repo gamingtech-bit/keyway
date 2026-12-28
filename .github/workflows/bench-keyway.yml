@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/bench-keyway.yml'
       - 'patches/keyway-brand.patch'
+      - 'patches/keyway-theme.patch'
       - 'patches/auth-failover-sidesign.patch'
       - 'patches/auth-failover-sidestore.patch'
   workflow_dispatch:
@@ -56,6 +57,11 @@ jobs:
           git -C ss apply -v "$GITHUB_WORKSPACE/patches/keyway-brand.patch"
           git -C ss diff --stat
 
+      - name: Apply Keyway theme patch (OLED black + red)
+        run: |
+          git -C ss apply -v "$GITHUB_WORKSPACE/patches/keyway-theme.patch"
+          git -C ss diff --stat
+
       - name: SideSign tests
         run: |
           set -o pipefail
@@ -93,15 +99,15 @@ jobs:
           print('sign-in + failover markers OK')
           PY
           echo "AppIcon60x60@2x sha256=$(shasum -a 256 /tmp/icon60.png | awk '{print $1}')" | tee -a "$GITHUB_STEP_SUMMARY"
-          cp ss/SideStore.ipa Keyway-0.7.0-authfailover.ipa
-          sha256sum Keyway-0.7.0-authfailover.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp ss/SideStore.ipa Keyway-0.7.0-dark.ipa
+          sha256sum Keyway-0.7.0-dark.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
           name: Keyway-ipa
           path: |
-            Keyway-0.7.0-authfailover.ipa
+            Keyway-0.7.0-dark.ipa
             Keyway.ipa.sha256
           if-no-files-found: error
 
@@ -150,6 +156,11 @@ jobs:
       - name: Apply Keyway brand patch
         run: |
           git -C sidestore apply -v "$GITHUB_WORKSPACE/patches/keyway-brand.patch"
+          git -C sidestore diff --stat
+
+      - name: Apply Keyway theme patch (OLED black + red)
+        run: |
+          git -C sidestore apply -v "$GITHUB_WORKSPACE/patches/keyway-theme.patch"
           git -C sidestore diff --stat
 
       - name: Build SideStore archive
@@ -216,15 +227,15 @@ jobs:
           print('SideStore dylib sha256:', hashlib.sha256(dylib).hexdigest())
           print('markers OK')
           PY
-          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0.ipa
-          sha256sum LiveContainer+Keyway-0.7.0.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-dark.ipa
+          sha256sum LiveContainer+Keyway-0.7.0-dark.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload combined IPA
         uses: actions/upload-artifact@v7
         with:
           name: LiveContainer-Keyway-ipa
           path: |
-            LiveContainer+Keyway-0.7.0.ipa
+            LiveContainer+Keyway-0.7.0-dark.ipa
             LiveContainer+Keyway.ipa.sha256
           if-no-files-found: error
 
