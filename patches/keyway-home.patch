@@ -1,3 +1,270 @@
+diff --git a/AltStore/App Detail/AppContentViewController.swift b/AltStore/App Detail/AppContentViewController.swift
+index ae9b307..5ed9a0f 100644
+--- a/AltStore/App Detail/AppContentViewController.swift	
++++ b/AltStore/App Detail/AppContentViewController.swift	
+@@ -178,7 +178,7 @@ extension AppContentViewController
+ {
+     override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath)
+     {
+-        cell.tintColor = self.app.tintColor
++        cell.tintColor = .altPrimary
+     }
+     
+     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat
+diff --git a/AltStore/App Detail/AppDetailCollectionViewController.swift b/AltStore/App Detail/AppDetailCollectionViewController.swift
+index 3b71b10..96bff81 100644
+--- a/AltStore/App Detail/AppDetailCollectionViewController.swift	
++++ b/AltStore/App Detail/AppDetailCollectionViewController.swift	
+@@ -133,7 +133,7 @@ class AppDetailCollectionViewController: UICollectionViewController
+                 }
+                 
+                 let helpButton = UIButton(primaryAction: action)
+-                let customAccessory = UICellAccessory.customView(configuration: .init(customView: helpButton, placement: .trailing(), tintColor: self?.app.tintColor ?? .altPrimary))
++                let customAccessory = UICellAccessory.customView(configuration: .init(customView: helpButton, placement: .trailing(), tintColor: .altPrimary))
+                 headerView.accessories = [customAccessory]
+             }
+                         
+@@ -209,7 +209,7 @@ private extension AppDetailCollectionViewController
+             cell.contentConfiguration = UIHostingConfiguration {
+                 AppPermissionsCard(title: "Privacy",
+                                    description: "\(self.app.name) may request access to the following:",
+-                                   tintColor: Color(uiColor: self.app.tintColor ?? .altPrimary),
++                                   tintColor: Color(uiColor: .altPrimary),
+                                    permissions: self.privacyPermissions)
+             }
+             .margins(.horizontal, 0)
+@@ -235,7 +235,7 @@ private extension AppDetailCollectionViewController
+         let dataSource = CompositeCollectionViewDataSource<AppPermission>(dataSources: [knownEntitlementsDataSource, unknownEntitlementsDataSource])
+         dataSource.cellConfigurationHandler = { [weak self] (cell, appPermission, _) in
+             let cell = cell as! UICollectionViewListCell
+-            let tintColor = self?.app.tintColor ?? .altPrimary
++            let tintColor = UIColor.altPrimary
+             
+             var content = cell.defaultContentConfiguration()
+             content.text = appPermission.localizedDisplayName
+diff --git a/AltStore/App Detail/AppViewController.swift b/AltStore/App Detail/AppViewController.swift
+index 8fbf831..3fea75d 100644
+--- a/AltStore/App Detail/AppViewController.swift	
++++ b/AltStore/App Detail/AppViewController.swift	
+@@ -106,18 +106,18 @@ final class AppViewController: UIViewController
+         self.bannerView.backgroundEffectView.effect = UIBlurEffect(style: .regular)
+         self.bannerView.backgroundEffectView.backgroundColor = .clear
+         self.bannerView.iconImageView.image = nil
+-        self.bannerView.iconImageView.tintColor = self.app.tintColor
+-        self.bannerView.button.tintColor = self.app.tintColor
+-        self.bannerView.tintColor = self.app.tintColor
++        self.bannerView.iconImageView.tintColor = .altPrimary
++        self.bannerView.button.tintColor = .altPrimary
++        self.bannerView.tintColor = .altPrimary
+         self.bannerView.accessibilityTraits.remove(.button)
+         
+         self.bannerView.button.addTarget(self, action: #selector(AppViewController.performAppAction(_:)), for: .primaryActionTriggered)
+         
+         self.backButtonContainerView.isHidden = true
+         
+-        self.navigationBarDownloadButton.tintColor = self.app.tintColor
++        self.navigationBarDownloadButton.tintColor = .altPrimary
+         self.navigationBarAppNameLabel.text = self.app.name
+-        self.navigationBarAppIconImageView.tintColor = self.app.tintColor
++        self.navigationBarAppIconImageView.tintColor = .altPrimary
+         
+         self.contentSizeObservation = self.contentViewController.tableView.observe(\.contentSize) { [weak self] (tableView, change) in
+             self?.view.setNeedsLayout()
+@@ -432,7 +432,7 @@ private extension AppViewController
+         
+         for button in [self.bannerView.button!, self.navigationBarDownloadButton!]
+         {
+-            button.tintColor = self.app.tintColor
++            button.tintColor = .altPrimary
+             button.isIndicatingActivity = false
+         }
+         
+@@ -549,7 +549,7 @@ private extension AppViewController
+         
+         barAppearance.titleTextAttributes = [.foregroundColor: UIColor.clear]
+         
+-        let tintColor = self.app.tintColor ?? .altPrimary
++        let tintColor = UIColor.altPrimary
+         barAppearance.configureWithTintColor(tintColor)
+         
+         self.navigationItem.standardAppearance = barAppearance
+diff --git a/AltStore/App Detail/Screenshots/PreviewAppScreenshotsViewController.swift b/AltStore/App Detail/Screenshots/PreviewAppScreenshotsViewController.swift
+index dd0f1c8..f39424b 100644
+--- a/AltStore/App Detail/Screenshots/PreviewAppScreenshotsViewController.swift	
++++ b/AltStore/App Detail/Screenshots/PreviewAppScreenshotsViewController.swift	
+@@ -32,7 +32,7 @@ class PreviewAppScreenshotsViewController: UICollectionViewController
+     {
+         super.viewDidLoad()
+         
+-        let tintColor = self.app.tintColor ?? .altPrimary
++        let tintColor = UIColor.altPrimary
+         self.navigationController?.view.tintColor = tintColor
+         
+         #if !os(tvOS)
+diff --git a/AltStore/Browse/BrowseViewController.swift b/AltStore/Browse/BrowseViewController.swift
+index 9ecc676..7bca128 100644
+--- a/AltStore/Browse/BrowseViewController.swift
++++ b/AltStore/Browse/BrowseViewController.swift
+@@ -262,7 +262,7 @@ private extension BrowseViewController
+             cell.bannerView.button.activityIndicatorView.style = .medium
+             cell.bannerView.button.activityIndicatorView.color = .white
+             
+-            let tintColor = app.tintColor ?? .altPrimary
++            let tintColor = UIColor.altPrimary
+             cell.tintColor = tintColor
+         }
+         dataSource.prefetchHandler = { (storeApp, indexPath) in
+@@ -391,7 +391,7 @@ private extension BrowseViewController
+         }
+         else if let category = self.category
+         {
+-            tintColor = category.tintColor
++            tintColor = .altPrimary
+             
+             self.title = category.localizedName
+             
+@@ -469,7 +469,7 @@ private extension BrowseViewController
+             
+             let actions = sortedCategories.map { category in
+                 let state: UIAction.State = (category == self.category) ? .on : .off
+-                let image = UIImage(systemName: category.filledSymbolName)?.withTintColor(category.tintColor, renderingMode: .alwaysOriginal)
++                let image = UIImage(systemName: category.filledSymbolName)?.withTintColor(.altPrimary, renderingMode: .alwaysOriginal)
+                 return UIAction(title: category.localizedName, image: image, state: state) { _ in
+                     handler(category)
+                 }
+diff --git a/AltStore/Browse/FeaturedViewController.swift b/AltStore/Browse/FeaturedViewController.swift
+index 6682d1e..a63c43c 100644
+--- a/AltStore/Browse/FeaturedViewController.swift
++++ b/AltStore/Browse/FeaturedViewController.swift
+@@ -295,7 +295,7 @@ private extension FeaturedViewController
+         dataSource.liveFetchLimit = 10 // Show 10 most recently updated apps
+         dataSource.cellConfigurationHandler = { cell, storeApp, indexPath in
+             let cell = cell as! AppBannerCollectionViewCell
+-            cell.tintColor = storeApp.tintColor
++            cell.tintColor = .altPrimary
+             cell.contentView.preservesSuperviewLayoutMargins = false
+             cell.contentView.layoutMargins = .zero
+             
+@@ -366,7 +366,7 @@ private extension FeaturedViewController
+             cell.imageView.image = UIImage(systemName: category.symbolName)
+             
+             var background = UIBackgroundConfiguration.clear()
+-            background.backgroundColor = category.tintColor
++            background.backgroundColor = .altPrimary
+             background.cornerRadius = 16
+             cell.backgroundConfiguration = background
+         }
+diff --git a/AltStore/Components/AppCardCollectionViewCell.swift b/AltStore/Components/AppCardCollectionViewCell.swift
+index 2e230bb..33ba1a8 100644
+--- a/AltStore/Components/AppCardCollectionViewCell.swift
++++ b/AltStore/Components/AppCardCollectionViewCell.swift
+@@ -374,7 +374,7 @@ extension AppCardCollectionViewCell
+         // Otherwise, cell reuse can mess up some cached values.
+         self.bannerView.button.isIndicatingActivity = false
+         
+-        self.bannerView.tintColor = storeApp.tintColor
++        self.bannerView.tintColor = .altPrimary
+         self.bannerView.configure(for: storeApp, showSourceIcon: showSourceIcon)
+         
+         self.bannerView.subtitleLabel.numberOfLines = 1
+diff --git a/AltStore/Core/Model/Source.swift b/AltStore/Core/Model/Source.swift
+index 2b9ba04..deef915 100644
+--- a/AltStore/Core/Model/Source.swift
++++ b/AltStore/Core/Model/Source.swift
+@@ -32,9 +32,10 @@ public extension Source
+          return self.headerImageURL ?? self.effectiveIconURL
+      }
+     
+-     var effectiveTintColor: UIColor? {
+-         return self.tintColor ?? self.apps.first?.tintColor
+-     }
++    var effectiveTintColor: UIColor? {
++        // Keyway: every source / app card uses the red accent.
++        return .altPrimary
++    }
+     
+      var effectiveFeaturedApps: [StoreApp] {
+          return self.featuredApps ?? self.apps
+diff --git a/AltStore/News/NewsViewController.swift b/AltStore/News/NewsViewController.swift
+index a345720..470bf76 100644
+--- a/AltStore/News/NewsViewController.swift
++++ b/AltStore/News/NewsViewController.swift
+@@ -294,7 +294,7 @@ private extension NewsViewController
+             
+             cell.titleLabel.text = newsItem.title
+             cell.captionLabel.text = newsItem.caption
+-            cell.contentBackgroundView.backgroundColor = newsItem.tintColor
++            cell.contentBackgroundView.backgroundColor = .altPrimary
+             
+             cell.imageView.image = nil
+             
+@@ -507,7 +507,7 @@ extension NewsViewController
+         
+         if let externalURL = newsItem.externalURL
+         {
+-            self.openWebURL(externalURL, preferredTintColor: newsItem.tintColor)
++            self.openWebURL(externalURL, preferredTintColor: .altPrimary)
+         }
+         else if let storeApp = newsItem.storeApp
+         {
+@@ -528,7 +528,7 @@ extension NewsViewController
+         footerView.bannerView.button.isIndicatingActivity = false
+         footerView.bannerView.configure(for: storeApp)
+         
+-        footerView.bannerView.tintColor = storeApp.tintColor
++        footerView.bannerView.tintColor = .altPrimary
+         footerView.bannerView.button.addTarget(self, action: #selector(NewsViewController.performAppAction(_:)), for: .primaryActionTriggered)
+         footerView.tapGestureRecognizer.addTarget(self, action: #selector(NewsViewController.handleTapGesture(_:)))
+         
+@@ -616,7 +616,7 @@ extension NewsViewController: UIViewControllerPreviewingDelegate
+             
+             if let externalURL = newsItem.externalURL
+             {
+-                return self.makeWebViewController(for: externalURL, preferredTintColor: newsItem.tintColor)
++                return self.makeWebViewController(for: externalURL, preferredTintColor: .altPrimary)
+             }
+             else if let storeApp = newsItem.storeApp
+             {
+diff --git a/AltStore/Sources/SourceDetailContentViewController.swift b/AltStore/Sources/SourceDetailContentViewController.swift
+index 10229cd..52cac93 100644
+--- a/AltStore/Sources/SourceDetailContentViewController.swift
++++ b/AltStore/Sources/SourceDetailContentViewController.swift
+@@ -187,7 +187,7 @@ private extension SourceDetailContentViewController
+             
+             cell.titleLabel.text = newsItem.title
+             cell.captionLabel.text = newsItem.caption
+-            cell.contentBackgroundView.backgroundColor = newsItem.tintColor
++            cell.contentBackgroundView.backgroundColor = .altPrimary
+             
+             cell.imageView.image = nil
+             cell.imageView.isHidden = true
+@@ -218,7 +218,7 @@ private extension SourceDetailContentViewController
+         dataSource.predicate = StoreApp.visibleAppsPredicate
+         dataSource.cellConfigurationHandler = { [weak self] (cell, storeApp, indexPath) in
+             let cell = cell as! AppBannerCollectionViewCell
+-            cell.tintColor = storeApp.tintColor
++            cell.tintColor = .altPrimary
+             
+             // For some reason, setting cell.layoutMargins = .zero does not update cell.contentView.layoutMargins.
+             cell.layoutMargins = .zero
+@@ -227,7 +227,7 @@ private extension SourceDetailContentViewController
+             cell.bannerView.button.isIndicatingActivity = false
+             cell.bannerView.configure(for: storeApp, showSourceIcon: false)
+             
+-            cell.bannerView.button.tintColor = storeApp.tintColor
++            cell.bannerView.button.tintColor = .altPrimary
+             cell.bannerView.button.addTarget(self, action: #selector(SourceDetailContentViewController.performAppAction(_:)), for: .primaryActionTriggered)
+             
+             cell.bannerView.iconImageView.image = nil
+@@ -342,7 +342,7 @@ extension SourceDetailContentViewController
+         case (.news, let newsItem as NewsItem):
+             if let externalURL = newsItem.externalURL
+             {
+-                self.openWebURL(externalURL, preferredTintColor: newsItem.tintColor)
++                self.openWebURL(externalURL, preferredTintColor: .altPrimary)
+             }
+             else if let storeApp = newsItem.storeApp
+             {
 diff --git a/AltStore/TabBarController.swift b/AltStore/TabBarController.swift
 index e01c42a..ac571f7 100644
 --- a/AltStore/TabBarController.swift
@@ -28,22 +295,106 @@ index 1c75d4e..52f9618 100644
                      <collectionView key="view" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" dataMode="prototypes" id="v1r-C8-h6h">
                          <rect key="frame" x="0.0" y="0.0" width="375" height="647"/>
                          <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+diff --git a/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift b/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
+new file mode 100644
+index 0000000..8429039
+--- /dev/null
++++ b/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
+@@ -0,0 +1,77 @@
++//
++//  KeywayFeedsHeaderView.swift
++//  Keyway
++//
++//  Liquid Glass header for the Browse / News sheet.
++//
++
++#if !os(tvOS)
++
++import SwiftUI
++
++@MainActor
++struct KeywayFeedsHeaderView: View
++{
++    let selectedIndex: Int          // 0 = Browse, 1 = News, -1 = Sources
++    let onClose: () -> Void
++    let onSelectBrowse: () -> Void
++    let onSelectNews: () -> Void
++    let onSources: () -> Void
++
++    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
++
++    var body: some View
++    {
++        HStack(spacing: 10)
++        {
++            SwiftUI.Button(action: onClose)
++            {
++                Image(systemName: "chevron.down")
++                    .font(.system(size: 15, weight: .bold))
++                    .foregroundColor(.white)
++                    .frame(width: 44, height: 44)
++                    .keywayGlass(in: Circle(), interactive: true)
++            }
++            .buttonStyle(.plain)
++            .accessibilityLabel("Close")
++
++            HStack(spacing: 2)
++            {
++                segment("Browse", active: selectedIndex == 0, action: onSelectBrowse)
++                segment("News", active: selectedIndex == 1, action: onSelectNews)
++            }
++            .padding(4)
++            .keywayGlass(in: Capsule())
++            .frame(maxWidth: .infinity)
++
++            SwiftUI.Button(action: onSources)
++            {
++                Image(systemName: "square.stack.3d.up.fill")
++                    .font(.system(size: 15, weight: .semibold))
++                    .foregroundColor(.white)
++                    .frame(width: 44, height: 44)
++                    .keywayGlass(in: Circle(), tint: selectedIndex == -1 ? keywayRed.opacity(0.5) : nil, interactive: true)
++            }
++            .buttonStyle(.plain)
++            .accessibilityLabel("Sources")
++        }
++        .padding(.horizontal, 16)
++    }
++
++    private func segment(_ title: String, active: Bool, action: @escaping () -> Void) -> some View
++    {
++        SwiftUI.Button(action: action)
++        {
++            Text(title)
++                .font(.system(size: 14, weight: active ? .bold : .semibold))
++                .foregroundColor(.white)
++                .frame(maxWidth: .infinity)
++                .frame(height: 36)
++                .background(Capsule().fill(active ? keywayRed.opacity(0.42) : Color.clear))
++                .overlay(Capsule().stroke(active ? keywayRed.opacity(0.85) : Color.clear, lineWidth: 1))
++        }
++        .buttonStyle(.plain)
++    }
++}
++
++#endif
 diff --git a/SideStore/Views/Keyway/KeywayFeedsViewController.swift b/SideStore/Views/Keyway/KeywayFeedsViewController.swift
 new file mode 100644
-index 0000000..0572b50
+index 0000000..18bcd86
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayFeedsViewController.swift
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,204 @@
 +//
 +//  KeywayFeedsViewController.swift
 +//  Keyway
 +//
-+//  Horizontally slid-in page that hosts Browse, News and Sources.
++//  Slide-up sheet that hosts Browse, News and Sources behind a Liquid Glass header.
 +//
 +
 +#if !os(tvOS)
 +
 +import UIKit
++import SwiftUI
 +
 +final class KeywayFeedsViewController: UIViewController, UINavigationControllerDelegate
 +{
@@ -60,11 +411,8 @@ index 0000000..0572b50
 +    private var currentNav: UINavigationController?
 +    private var segment: Segment = .browse
 +
-+    private let header = UIView()
-+    private let backButton = UIButton(type: .system)
-+    private let segmentedControl = UISegmentedControl(items: ["Browse", "News"])
-+    private let sourcesButton = UIButton(type: .system)
 +    private let container = UIView()
++    private var headerHost: UIHostingController<KeywayFeedsHeaderView>?
 +    private var containerTopToHeader: NSLayoutConstraint!
 +    private var containerTopToSafeArea: NSLayoutConstraint!
 +
@@ -87,74 +435,41 @@ index 0000000..0572b50
 +
 +        self.view.backgroundColor = .black
 +
-+        self.header.translatesAutoresizingMaskIntoConstraints = false
-+        self.container.translatesAutoresizingMaskIntoConstraints = false
-+        self.view.addSubview(self.container)
-+        self.view.addSubview(self.header)
-+
-+        self.containerTopToHeader = self.container.topAnchor.constraint(equalTo: self.header.bottomAnchor, constant: 6)
-+        self.containerTopToSafeArea = self.container.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor)
-+
++        // Glass header (SwiftUI)
++        let header = KeywayFeedsHeaderView(
++            selectedIndex: 0,
++            onClose: { [weak self] in self?.close() },
++            onSelectBrowse: { [weak self] in self?.show(.browse) },
++            onSelectNews: { [weak self] in self?.show(.news) },
++            onSources: { [weak self] in self?.show(.sources) }
++        )
++        let host = UIHostingController(rootView: header)
++        host.view.backgroundColor = .clear
++        host.view.translatesAutoresizingMaskIntoConstraints = false
++        self.addChild(host)
++        self.view.addSubview(host.view)
 +        NSLayoutConstraint.activate([
-+            self.header.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor),
-+            self.header.leadingAnchor.constraint(equalTo: self.view.leadingAnchor, constant: 16),
-+            self.header.trailingAnchor.constraint(equalTo: self.view.trailingAnchor, constant: -16),
-+            self.header.heightAnchor.constraint(equalToConstant: 44),
++            host.view.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor),
++            host.view.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
++            host.view.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
++            host.view.heightAnchor.constraint(equalToConstant: 56),
++        ])
++        host.didMove(toParent: self)
++        self.headerHost = host
 +
++        // Content container
++        self.container.translatesAutoresizingMaskIntoConstraints = false
++        self.container.backgroundColor = .black
++        self.view.insertSubview(self.container, belowSubview: host.view)
++
++        self.containerTopToHeader = self.container.topAnchor.constraint(equalTo: host.view.bottomAnchor, constant: 2)
++        self.containerTopToSafeArea = self.container.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor)
++        NSLayoutConstraint.activate([
 +            self.container.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
 +            self.container.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
 +            self.container.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
 +        ])
 +        self.containerTopToHeader.isActive = true
-+
-+        self.backButton.setImage(UIImage(systemName: "chevron.left"), for: .normal)
-+        self.backButton.tintColor = .white
-+        self.backButton.backgroundColor = UIColor(white: 0.09, alpha: 1.0)
-+        self.backButton.layer.cornerRadius = 20
-+        self.backButton.translatesAutoresizingMaskIntoConstraints = false
-+        self.backButton.addTarget(self, action: #selector(goBack), for: .touchUpInside)
-+
-+        self.segmentedControl.selectedSegmentIndex = 0
-+        self.segmentedControl.selectedSegmentTintColor = .altPrimary
-+        self.segmentedControl.backgroundColor = UIColor(white: 0.09, alpha: 1.0)
-+        self.segmentedControl.setTitleTextAttributes([
-+            .foregroundColor: UIColor.white,
-+            .font: UIFont.systemFont(ofSize: 13, weight: .semibold)
-+        ], for: .normal)
-+        self.segmentedControl.setTitleTextAttributes([
-+            .foregroundColor: UIColor.white,
-+            .font: UIFont.systemFont(ofSize: 13, weight: .bold)
-+        ], for: .selected)
-+        self.segmentedControl.translatesAutoresizingMaskIntoConstraints = false
-+        self.segmentedControl.addTarget(self, action: #selector(segmentChanged), for: .valueChanged)
-+
-+        self.sourcesButton.setImage(UIImage(systemName: "square.stack.3d.up.fill"), for: .normal)
-+        self.sourcesButton.tintColor = .white
-+        self.sourcesButton.backgroundColor = UIColor(white: 0.09, alpha: 1.0)
-+        self.sourcesButton.layer.cornerRadius = 20
-+        self.sourcesButton.translatesAutoresizingMaskIntoConstraints = false
-+        self.sourcesButton.addTarget(self, action: #selector(showSources), for: .touchUpInside)
-+
-+        self.header.addSubview(self.backButton)
-+        self.header.addSubview(self.segmentedControl)
-+        self.header.addSubview(self.sourcesButton)
-+
-+        NSLayoutConstraint.activate([
-+            self.backButton.leadingAnchor.constraint(equalTo: self.header.leadingAnchor),
-+            self.backButton.centerYAnchor.constraint(equalTo: self.header.centerYAnchor),
-+            self.backButton.widthAnchor.constraint(equalToConstant: 40),
-+            self.backButton.heightAnchor.constraint(equalToConstant: 40),
-+
-+            self.segmentedControl.centerXAnchor.constraint(equalTo: self.header.centerXAnchor),
-+            self.segmentedControl.centerYAnchor.constraint(equalTo: self.header.centerYAnchor),
-+            self.segmentedControl.widthAnchor.constraint(equalToConstant: 220),
-+            self.segmentedControl.heightAnchor.constraint(equalToConstant: 36),
-+
-+            self.sourcesButton.trailingAnchor.constraint(equalTo: self.header.trailingAnchor),
-+            self.sourcesButton.centerYAnchor.constraint(equalTo: self.header.centerYAnchor),
-+            self.sourcesButton.widthAnchor.constraint(equalToConstant: 40),
-+            self.sourcesButton.heightAnchor.constraint(equalToConstant: 40),
-+        ])
 +
 +        for nav in [self.browseNav, self.newsNav, self.sourcesNav] {
 +            nav.delegate = self
@@ -168,7 +483,6 @@ index 0000000..0572b50
 +    override func viewWillAppear(_ animated: Bool)
 +    {
 +        super.viewWillAppear(animated)
-+        self.navigationController?.setNavigationBarHidden(true, animated: animated)
 +        self.updateChrome()
 +    }
 +
@@ -178,23 +492,13 @@ index 0000000..0572b50
 +        self.updateChrome()
 +    }
 +
-+    @objc private func goBack()
++    private func close()
 +    {
-+        self.navigationController?.popViewController(animated: true)
-+    }
-+
-+    @objc private func segmentChanged()
-+    {
-+        switch self.segmentedControl.selectedSegmentIndex {
-+        case 0: self.show(.browse)
-+        case 1: self.show(.news)
-+        default: break
++        if self.presentingViewController != nil {
++            self.dismiss(animated: true)
++        } else {
++            self.navigationController?.popViewController(animated: true)
 +        }
-+    }
-+
-+    @objc private func showSources()
-+    {
-+        self.show(.sources)
 +    }
 +
 +    private func nav(for segment: Segment) -> UINavigationController
@@ -239,15 +543,25 @@ index 0000000..0572b50
 +        }
 +
 +        self.currentNav = nav
-+
-+        switch segment {
-+        case .browse: self.segmentedControl.selectedSegmentIndex = 0
-+        case .news: self.segmentedControl.selectedSegmentIndex = 1
-+        case .sources: self.segmentedControl.selectedSegmentIndex = UISegmentedControl.noSegment
-+        }
-+
-+        self.sourcesButton.tintColor = (segment == .sources) ? .altPrimary : .white
++        self.updateHeader()
 +        self.updateChrome()
++    }
++
++    private func updateHeader()
++    {
++        let selectedIndex: Int
++        switch self.segment {
++        case .browse: selectedIndex = 0
++        case .news: selectedIndex = 1
++        case .sources: selectedIndex = -1
++        }
++        self.headerHost?.rootView = KeywayFeedsHeaderView(
++            selectedIndex: selectedIndex,
++            onClose: { [weak self] in self?.close() },
++            onSelectBrowse: { [weak self] in self?.show(.browse) },
++            onSelectNews: { [weak self] in self?.show(.news) },
++            onSources: { [weak self] in self?.show(.sources) }
++        )
 +    }
 +
 +    private func updateChrome()
@@ -255,7 +569,7 @@ index 0000000..0572b50
 +        guard let current = self.currentNav else { return }
 +        let atRoot = current.viewControllers.count <= 1
 +
-+        self.header.isHidden = !atRoot
++        self.headerHost?.view.isHidden = !atRoot
 +        self.containerTopToHeader.isActive = atRoot
 +        self.containerTopToSafeArea.isActive = !atRoot
 +        current.setNavigationBarHidden(atRoot, animated: false)
@@ -266,7 +580,7 @@ index 0000000..0572b50
 +        guard navigationController === self.currentNav else { return }
 +        let atRoot = (viewController === navigationController.viewControllers.first)
 +
-+        self.header.isHidden = !atRoot
++        self.headerHost?.view.isHidden = !atRoot
 +        self.containerTopToHeader.isActive = atRoot
 +        self.containerTopToSafeArea.isActive = !atRoot
 +        navigationController.setNavigationBarHidden(atRoot, animated: animated)
@@ -276,10 +590,10 @@ index 0000000..0572b50
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeModel.swift b/SideStore/Views/Keyway/KeywayHomeModel.swift
 new file mode 100644
-index 0000000..c1a5d59
+index 0000000..ff88842
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeModel.swift
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,235 @@
 +//
 +//  KeywayHomeModel.swift
 +//  Keyway
@@ -395,6 +709,10 @@ index 0000000..c1a5d59
 +
 +        loadMissingIcons()
 +        loadMissingSizes()
++
++        if let expandedID, !(active + inactive).contains(where: { $0.id == expandedID }) {
++            self.expandedID = nil
++        }
 +    }
 +
 +    private func makeItems(from apps: [InstalledApp]) -> [AppItem]
@@ -513,20 +831,49 @@ index 0000000..c1a5d59
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
 new file mode 100644
-index 0000000..9e12be7
+index 0000000..3aa18dc
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
-@@ -0,0 +1,538 @@
+@@ -0,0 +1,552 @@
 +//
 +//  KeywayHomeView.swift
 +//  Keyway
 +//
-+//  Sideloaded Apps — OLED black, red accents, Active / Inactive columns, glass expand.
++//  Sideloaded Apps — OLED black, red accents, Active / Inactive columns, Liquid Glass controls.
 +//
 +
 +#if !os(tvOS)
 +
 +import SwiftUI
++
++@available(iOS 26.0, *)
++func keywayMakeGlass(tint: Color?, interactive: Bool) -> Glass
++{
++    var glass = Glass.regular
++    if let tint {
++        glass = glass.tint(tint)
++    }
++    if interactive {
++        glass = glass.interactive()
++    }
++    return glass
++}
++
++extension View
++{
++    /// Liquid Glass on iOS 26, dark translucent capsule fallback below.
++    @ViewBuilder
++    func keywayGlass<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View
++    {
++        if #available(iOS 26.0, *) {
++            self.glassEffect(keywayMakeGlass(tint: tint, interactive: interactive), in: shape)
++        } else {
++            self
++                .background(shape.fill(Color(red: 0.075, green: 0.075, blue: 0.085)))
++                .overlay(shape.stroke(tint?.opacity(0.55) ?? Color.white.opacity(0.1), lineWidth: 1))
++        }
++    }
++}
 +
 +@MainActor
 +struct KeywayHomeView: View
@@ -535,7 +882,6 @@ index 0000000..9e12be7
 +    @Namespace private var cardNamespace
 +
 +    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
-+    private let surface = Color(red: 0.075, green: 0.075, blue: 0.085)
 +
 +    var body: some View
 +    {
@@ -605,9 +951,8 @@ index 0000000..9e12be7
 +                }
 +                .foregroundColor(.white)
 +                .padding(.horizontal, 16)
-+                .frame(height: 40)
-+                .background(Capsule().fill(Color(white: 0.09)))
-+                .overlay(Capsule().stroke(keywayRed.opacity(0.55), lineWidth: 1))
++                .frame(height: 42)
++                .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.45), interactive: true)
 +            }
 +            .buttonStyle(.plain)
 +
@@ -618,9 +963,8 @@ index 0000000..9e12be7
 +                Image(systemName: "gearshape.fill")
 +                    .font(.system(size: 17, weight: .semibold))
 +                    .foregroundColor(.white)
-+                    .frame(width: 40, height: 40)
-+                    .background(Circle().fill(Color(white: 0.09)))
-+                    .overlay(Circle().stroke(Color.white.opacity(0.1), lineWidth: 1))
++                    .frame(width: 44, height: 44)
++                    .keywayGlass(in: Circle(), interactive: true)
 +            }
 +            .buttonStyle(.plain)
 +            .accessibilityLabel("Settings")
@@ -659,11 +1003,10 @@ index 0000000..9e12be7
 +            }
 +        }
 +        .font(.system(size: 11, weight: .bold))
-+        .foregroundColor(count > 0 ? .white : keywayRed)
++        .foregroundColor(count > 0 ? .white : Color.white.opacity(0.9))
 +        .padding(.horizontal, 10)
-+        .frame(height: 24)
-+        .background(Capsule().fill(count > 0 ? keywayRed : keywayRed.opacity(0.12)))
-+        .overlay(Capsule().stroke(keywayRed.opacity(count > 0 ? 0 : 0.5), lineWidth: 1))
++        .frame(height: 26)
++        .keywayGlass(in: Capsule(), tint: count > 0 ? keywayRed.opacity(0.7) : keywayRed.opacity(0.3))
 +        .fixedSize()
 +    }
 +
@@ -678,7 +1021,7 @@ index 0000000..9e12be7
 +                {
 +                    if model.isRefreshing
 +                    {
-+                        ProgressView().progressViewStyle(CircularProgressViewStyle(tint: keywayRed)).scaleEffect(0.75)
++                        ProgressView().progressViewStyle(CircularProgressViewStyle(tint: .white)).scaleEffect(0.75)
 +                    }
 +                    else
 +                    {
@@ -686,11 +1029,10 @@ index 0000000..9e12be7
 +                    }
 +                    Text("Refresh All").font(.system(size: 15, weight: .semibold))
 +                }
-+                .foregroundColor(keywayRed)
++                .foregroundColor(.white)
 +                .padding(.horizontal, 18)
-+                .frame(height: 38)
-+                .background(Capsule().fill(keywayRed.opacity(0.12)))
-+                .overlay(Capsule().stroke(keywayRed.opacity(0.45), lineWidth: 1))
++                .frame(height: 40)
++                .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.5), interactive: true)
 +            }
 +            .buttonStyle(.plain)
 +            .disabled(model.isRefreshing)
@@ -707,10 +1049,18 @@ index 0000000..9e12be7
 +            column(title: "Active", items: model.active, emptyText: "No active apps\nTap + ADD to sideload one")
 +                .frame(maxWidth: .infinity, alignment: .topLeading)
 +
-+            Rectangle()
-+                .fill(keywayRed.opacity(0.28))
-+                .frame(width: 1)
++            RoundedRectangle(cornerRadius: 2, style: .continuous)
++                .fill(
++                    LinearGradient(
++                        colors: [keywayRed.opacity(0.08), keywayRed.opacity(0.95), keywayRed.opacity(0.08)],
++                        startPoint: .top,
++                        endPoint: .bottom
++                    )
++                )
++                .frame(width: 2)
 +                .frame(maxHeight: .infinity)
++                .shadow(color: keywayRed.opacity(0.85), radius: 8, x: 0, y: 0)
++                .shadow(color: keywayRed.opacity(0.45), radius: 18, x: 0, y: 0)
 +
 +            column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive\nDeactivated apps keep their files here")
 +                .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -789,25 +1139,22 @@ index 0000000..9e12be7
 +
 +                Text(statusText(for: item))
 +                    .font(.system(size: 12, weight: .semibold))
-+                    .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : Color.white.opacity(0.5))
++                    .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : Color.white.opacity(0.55))
 +                    .lineLimit(1)
 +                    .minimumScaleFactor(0.65)
 +            }
 +            .padding(12)
 +            .frame(maxWidth: .infinity, alignment: .leading)
-+            .background(
-+                RoundedRectangle(cornerRadius: 22, style: .continuous)
-+                    .fill(item.isActive ? surface : Color(red: 0.055, green: 0.055, blue: 0.06))
-+            )
-+            .overlay(
-+                RoundedRectangle(cornerRadius: 22, style: .continuous)
-+                    .stroke(item.isActive ? keywayRed.opacity(0.38) : Color.white.opacity(0.08), lineWidth: 1)
++            .keywayGlass(
++                in: RoundedRectangle(cornerRadius: 22, style: .continuous),
++                tint: item.isActive ? keywayRed.opacity(0.24) : nil,
++                interactive: true
 +            )
 +        }
 +        .buttonStyle(.plain)
 +        .opacity(isExpanded ? 0.001 : 1)
++        .allowsHitTesting(!isExpanded && !model.busyIDs.contains(item.id))
 +        .matchedGeometryEffect(id: "kcard-\(item.id)", in: cardNamespace)
-+        .disabled(model.busyIDs.contains(item.id))
 +    }
 +
 +    private func statusText(for item: KeywayHomeModel.AppItem) -> String
@@ -847,8 +1194,10 @@ index 0000000..9e12be7
 +    {
 +        ZStack
 +        {
-+            Color.black.opacity(0.66)
++            Rectangle()
++                .fill(Color.black.opacity(0.55))
 +                .ignoresSafeArea()
++                .contentShape(Rectangle())
 +                .onTapGesture { closeExpanded() }
 +
 +            VStack(alignment: .leading, spacing: 16)
@@ -872,7 +1221,7 @@ index 0000000..9e12be7
 +
 +                        Text(item.id)
 +                            .font(.system(size: 11, weight: .regular))
-+                            .foregroundColor(Color.white.opacity(0.42))
++                            .foregroundColor(Color.white.opacity(0.45))
 +                            .lineLimit(1)
 +                            .truncationMode(.middle)
 +                    }
@@ -884,27 +1233,27 @@ index 0000000..9e12be7
 +                        Image(systemName: "xmark")
 +                            .font(.system(size: 12, weight: .bold))
 +                            .foregroundColor(.white)
-+                            .frame(width: 30, height: 30)
-+                            .background(Circle().fill(Color.white.opacity(0.12)))
++                            .frame(width: 34, height: 34)
++                            .keywayGlass(in: Circle(), interactive: true)
 +                    }
 +                    .buttonStyle(.plain)
 +                }
 +
-+                LinearGradient(colors: [keywayRed.opacity(0.75), keywayRed.opacity(0.0)], startPoint: .leading, endPoint: .trailing)
++                LinearGradient(colors: [keywayRed.opacity(0.8), keywayRed.opacity(0.0)], startPoint: .leading, endPoint: .trailing)
 +                    .frame(height: 1)
 +
 +                if item.isActive, let expiration = item.expirationDate
 +                {
 +                    Text("Expires \(expiration.formatted(date: .abbreviated, time: .shortened))")
 +                        .font(.system(size: 12, weight: .medium))
-+                        .foregroundColor(Color.white.opacity(0.5))
++                        .foregroundColor(Color.white.opacity(0.55))
 +                }
 +
 +                if item.isActive
 +                {
 +                    HStack(spacing: 10)
 +                    {
-+                        detailAction("Refresh", systemImage: "arrow.clockwise", primary: true) {
++                        detailAction("Refresh", systemImage: "arrow.clockwise", tint: keywayRed, primary: true) {
 +                            model.onRefreshApp(item.id)
 +                            closeExpanded()
 +                        }
@@ -920,9 +1269,9 @@ index 0000000..9e12be7
 +                    {
 +                        Text("Remove from device")
 +                            .font(.system(size: 12, weight: .semibold))
-+                            .foregroundColor(Color.white.opacity(0.45))
++                            .foregroundColor(Color.white.opacity(0.5))
 +                            .frame(maxWidth: .infinity)
-+                            .frame(height: 30)
++                            .frame(height: 34)
 +                    }
 +                    .buttonStyle(.plain)
 +                }
@@ -930,7 +1279,7 @@ index 0000000..9e12be7
 +                {
 +                    HStack(spacing: 10)
 +                    {
-+                        detailAction("Activate", systemImage: "play.fill", primary: true) {
++                        detailAction("Activate", systemImage: "play.fill", tint: keywayRed, primary: true) {
 +                            model.onActivate(item.id)
 +                            closeExpanded()
 +                        }
@@ -943,26 +1292,12 @@ index 0000000..9e12be7
 +            }
 +            .padding(20)
 +            .frame(maxWidth: 360)
-+            .background(
-+                ZStack
-+                {
-+                    RoundedRectangle(cornerRadius: 32, style: .continuous).fill(.ultraThinMaterial)
-+                    RoundedRectangle(cornerRadius: 32, style: .continuous).fill(Color.black.opacity(0.52))
-+                }
++            .keywayGlass(
++                in: RoundedRectangle(cornerRadius: 32, style: .continuous),
++                tint: keywayRed.opacity(0.16)
 +            )
-+            .overlay(
-+                RoundedRectangle(cornerRadius: 32, style: .continuous)
-+                    .stroke(
-+                        LinearGradient(
-+                            colors: [Color.white.opacity(0.4), keywayRed.opacity(0.5), Color.white.opacity(0.08)],
-+                            startPoint: .topLeading,
-+                            endPoint: .bottomTrailing
-+                        ),
-+                        lineWidth: 1.1
-+                    )
-+            )
-+            .shadow(color: keywayRed.opacity(0.28), radius: 34, x: 0, y: 12)
-+            .shadow(color: Color.black.opacity(0.6), radius: 24, x: 0, y: 10)
++            .shadow(color: keywayRed.opacity(0.22), radius: 30, x: 0, y: 10)
++            .shadow(color: Color.black.opacity(0.55), radius: 22, x: 0, y: 10)
 +            .padding(.horizontal, 22)
 +            .matchedGeometryEffect(id: "kcard-\(item.id)", in: cardNamespace)
 +            .transition(.opacity)
@@ -978,7 +1313,7 @@ index 0000000..9e12be7
 +        }
 +    }
 +
-+    private func detailAction(_ title: String, systemImage: String, primary: Bool = false, action: @escaping () -> Void) -> some View
++    private func detailAction(_ title: String, systemImage: String, tint: Color? = nil, primary: Bool = false, action: @escaping () -> Void) -> some View
 +    {
 +        SwiftUI.Button(action: action)
 +        {
@@ -987,11 +1322,10 @@ index 0000000..9e12be7
 +                Image(systemName: systemImage).font(.system(size: 12, weight: .bold))
 +                Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
 +            }
-+            .foregroundColor(primary ? .white : Color.white.opacity(0.9))
++            .foregroundColor(.white)
 +            .frame(maxWidth: .infinity)
-+            .frame(height: 42)
-+            .background(Capsule().fill(primary ? keywayRed : Color.white.opacity(0.1)))
-+            .overlay(Capsule().stroke(primary ? Color.clear : Color.white.opacity(0.14), lineWidth: 1))
++            .frame(height: 44)
++            .keywayGlass(in: Capsule(), tint: primary ? (tint ?? keywayRed).opacity(0.62) : nil, interactive: true)
 +        }
 +        .buttonStyle(.plain)
 +    }
@@ -1008,8 +1342,7 @@ index 0000000..9e12be7
 +                    .font(.system(size: 19, weight: .bold))
 +                    .foregroundColor(.white)
 +                    .frame(width: 54, height: 54)
-+                    .background(Circle().fill(Color(white: 0.085)))
-+                    .overlay(Circle().stroke(Color.white.opacity(0.1), lineWidth: 1))
++                    .keywayGlass(in: Circle(), interactive: true)
 +            }
 +            .buttonStyle(.plain)
 +            .accessibilityLabel("Browse and News")
@@ -1021,14 +1354,14 @@ index 0000000..9e12be7
 +                    .foregroundColor(.white)
 +                    .padding(.horizontal, 12)
 +                    .frame(height: 40)
-+                    .background(Capsule().fill(keywayRed.opacity(0.28)))
-+                    .overlay(Capsule().stroke(keywayRed.opacity(0.75), lineWidth: 1))
++                    .background(Capsule().fill(keywayRed.opacity(0.32)))
++                    .overlay(Capsule().stroke(keywayRed.opacity(0.85), lineWidth: 1))
 +
 +                SwiftUI.Button(action: { model.onAppIDs() })
 +                {
 +                    Text("App IDs")
 +                        .font(.system(size: 12, weight: .semibold))
-+                        .foregroundColor(Color.white.opacity(0.78))
++                        .foregroundColor(Color.white.opacity(0.85))
 +                        .padding(.horizontal, 11)
 +                        .frame(height: 40)
 +                }
@@ -1038,7 +1371,7 @@ index 0000000..9e12be7
 +                {
 +                    Text("bypass 3 app limit")
 +                        .font(.system(size: 11, weight: .semibold))
-+                        .foregroundColor(Color.white.opacity(0.78))
++                        .foregroundColor(Color.white.opacity(0.85))
 +                        .lineLimit(1)
 +                        .minimumScaleFactor(0.75)
 +                        .padding(.horizontal, 11)
@@ -1047,8 +1380,7 @@ index 0000000..9e12be7
 +                .buttonStyle(.plain)
 +            }
 +            .padding(4)
-+            .background(Capsule().fill(Color(white: 0.07)))
-+            .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1))
++            .keywayGlass(in: Capsule())
 +            .frame(maxWidth: .infinity)
 +        }
 +    }
@@ -1057,10 +1389,10 @@ index 0000000..9e12be7
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 new file mode 100644
-index 0000000..e811d8c
+index 0000000..ba6c96d
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-@@ -0,0 +1,396 @@
+@@ -0,0 +1,411 @@
 +//
 +//  KeywayHomeViewController.swift
 +//  Keyway
@@ -1088,6 +1420,7 @@ index 0000000..e811d8c
 +
 +        self.view.backgroundColor = .black
 +        self.navigationItem.title = "Keyway"
++        self.navigationController?.navigationBar.tintColor = .altPrimary
 +
 +        self.model.onAdd = { [weak self] in self?.presentDocumentPicker() }
 +        self.model.onSettings = { [weak self] in self?.openSettings() }
@@ -1132,6 +1465,11 @@ index 0000000..e811d8c
 +    {
 +        super.viewDidAppear(animated)
 +        self.tabBarController?.tabBar.isHidden = true
++    }
++
++    /// Catches the App IDs screen's Done (unwind) button now that Keyway's home replaces MyAppsViewController.
++    @IBAction func unwindToMyAppsViewController(_ segue: UIStoryboardSegue)
++    {
 +    }
 +
 +    func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool)
@@ -1426,7 +1764,14 @@ index 0000000..e811d8c
 +        }
 +
 +        guard let feeds = self.feedsController else { return }
-+        self.navigationController?.pushViewController(feeds, animated: true)
++        feeds.modalPresentationStyle = .pageSheet
++        if let sheet = feeds.sheetPresentationController {
++            sheet.detents = [.large()]
++            sheet.prefersGrabberVisible = false
++            sheet.preferredCornerRadius = 36
++            sheet.prefersScrollingExpandsWhenScrolledToEdge = false
++        }
++        self.present(feeds, animated: true)
 +    }
 +
 +    private func openAppIDs()
@@ -1440,6 +1785,8 @@ index 0000000..e811d8c
 +            appIDs.activeTeam = team
 +            let nav = UINavigationController(rootViewController: appIDs)
 +            nav.modalPresentationStyle = .fullScreen
++            nav.navigationBar.tintColor = .altPrimary
++            nav.view.tintColor = .altPrimary
 +            self.present(nav, animated: true)
 +        }
 +    }
