@@ -7,7 +7,6 @@ on:
       - 'patches/keyway-brand.patch'
       - 'patches/keyway-theme.patch'
       - 'patches/keyway-home.patch'
-      - 'patches/keyway-liveactivity.patch'
       - 'patches/auth-failover-sidesign.patch'
       - 'patches/auth-failover-sidestore.patch'
   workflow_dispatch:
@@ -69,11 +68,6 @@ jobs:
           git -C ss apply -v "$GITHUB_WORKSPACE/patches/keyway-home.patch"
           git -C ss diff --stat
 
-      - name: Apply Keyway Live Activity patch (Dynamic Island glow)
-        run: |
-          git -C ss apply -v "$GITHUB_WORKSPACE/patches/keyway-liveactivity.patch"
-          git -C ss diff --stat
-
       - name: SideSign tests
         run: |
           set -o pipefail
@@ -111,15 +105,15 @@ jobs:
           print('sign-in + failover markers OK')
           PY
           echo "AppIcon60x60@2x sha256=$(shasum -a 256 /tmp/icon60.png | awk '{print $1}')" | tee -a "$GITHUB_STEP_SUMMARY"
-          cp ss/SideStore.ipa Keyway-0.7.0-pager.ipa
-          sha256sum Keyway-0.7.0-pager.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp ss/SideStore.ipa Keyway-0.7.0-alpha2.ipa
+          sha256sum Keyway-0.7.0-alpha2.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
           name: Keyway-ipa
           path: |
-            Keyway-0.7.0-pager.ipa
+            Keyway-0.7.0-alpha2.ipa
             Keyway.ipa.sha256
           if-no-files-found: error
 
@@ -180,11 +174,6 @@ jobs:
           git -C sidestore apply -v "$GITHUB_WORKSPACE/patches/keyway-home.patch"
           git -C sidestore diff --stat
 
-      - name: Apply Keyway Live Activity patch (Dynamic Island glow)
-        run: |
-          git -C sidestore apply -v "$GITHUB_WORKSPACE/patches/keyway-liveactivity.patch"
-          git -C sidestore diff --stat
-
       - name: Build SideStore archive
         run: |
           set -o pipefail
@@ -203,17 +192,6 @@ jobs:
           git clone https://github.com/LiveContainer/LiveContainer.git livecontainer
           git -C livecontainer checkout "$LIVECONTAINER_COMMIT"
           git -C livecontainer submodule update --init --recursive
-
-      - name: Enable Live Activities on LiveContainer host
-        run: |
-          for plist in livecontainer/LiveContainer/Info.plist livecontainer/LiveProcess/Info.plist; do
-            if [ -f "$plist" ]; then
-              if ! /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" "$plist" >/dev/null 2>&1; then
-                /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$plist"
-              fi
-            fi
-          done
-          /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" livecontainer/LiveContainer/Info.plist
 
       - name: Archive LiveContainer
         run: |
@@ -260,15 +238,15 @@ jobs:
           print('SideStore dylib sha256:', hashlib.sha256(dylib).hexdigest())
           print('markers OK')
           PY
-          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-pager.ipa
-          sha256sum LiveContainer+Keyway-0.7.0-pager.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-alpha2.ipa
+          sha256sum LiveContainer+Keyway-0.7.0-alpha2.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload combined IPA
         uses: actions/upload-artifact@v7
         with:
           name: LiveContainer-Keyway-ipa
           path: |
-            LiveContainer+Keyway-0.7.0-pager.ipa
+            LiveContainer+Keyway-0.7.0-alpha2.ipa
             LiveContainer+Keyway.ipa.sha256
           if-no-files-found: error
 
