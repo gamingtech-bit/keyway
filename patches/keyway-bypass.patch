@@ -100,6 +100,22 @@ index a511c44..a2ee390 100644
  				SWIFT_VERSION = 5.0;
  				TARGETED_DEVICE_FAMILY = "1,2,3";
  				TVOS_DEPLOYMENT_TARGET = 15.0;
+diff --git a/AltStore/Core/Model/InstalledApp.swift b/AltStore/Core/Model/InstalledApp.swift
+index ccb7133..0087d8e 100644
+--- a/AltStore/Core/Model/InstalledApp.swift
++++ b/AltStore/Core/Model/InstalledApp.swift
+@@ -400,7 +400,10 @@ public extension InstalledApp
+                                              sortedBy: [NSSortDescriptor(keyPath: \InstalledApp.expirationDate, ascending: true)],
+                                              in: context)
+         
+-        if let altStoreApp = InstalledApp.fetchAltStore(in: context)
++        // Inside LiveContainer, the "AltStore" host record is LiveContainer itself; it cannot be
++        // refreshed from within the running host (update the combined IPA via iLoader instead).
++        let isLiveContainerHost = (NSClassFromString("LCSharedUtils") != nil && StoreApp.altstoreAppID == "com.kdt.livecontainer")
++        if let altStoreApp = InstalledApp.fetchAltStore(in: context), !isLiveContainerHost
+         {
+             // Refresh AltStore last since it causes app to quit.
+             
 diff --git a/Makefile b/Makefile
 index 70d71ab..33555f9 100755
 --- a/Makefile
@@ -119,7 +135,7 @@ index 70d71ab..33555f9 100755
  	ldid -SAltWidget/Resources/ReleaseEntitlements.plist SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
  
 diff --git a/SideStore/Core/Operations/OperationStepDefinition.swift b/SideStore/Core/Operations/OperationStepDefinition.swift
-index 804a3af..d0c2ee7 100644
+index 804a3af..ebd4746 100644
 --- a/SideStore/Core/Operations/OperationStepDefinition.swift
 +++ b/SideStore/Core/Operations/OperationStepDefinition.swift
 @@ -7,6 +7,7 @@
@@ -130,7 +146,7 @@ index 804a3af..d0c2ee7 100644
  
  struct PipelineExecutionStep: Hashable {
      let step: PipelineStep
-@@ -262,6 +263,14 @@ struct PipelineStepDefinition {
+@@ -262,6 +263,15 @@ struct PipelineStepDefinition {
          case .resign:
              return resign
          case .refresh:
@@ -139,7 +155,8 @@ index 804a3af..d0c2ee7 100644
 +            // with "context.targetAppBundle is nil".
 +            if let installedApp = operation.app as? InstalledApp,
 +               ALTApplication(fileURL: installedApp.fileURL) == nil,
-+               installedApp.storeApp != nil {
++               installedApp.storeApp != nil,
++               !(NSClassFromString("LCSharedUtils") != nil && installedApp.bundleIdentifier == "com.kdt.livecontainer") {
 +                return install
 +            }
              return refresh
@@ -84979,7 +84996,7 @@ index 1c51e2e..f962b27 100644
      {
          withAnimation(.spring(response: 0.35, dampingFraction: 0.9))
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-index 736236d..dc00e6c 100644
+index 736236d..f5d7f20 100644
 --- a/SideStore/Views/Keyway/KeywayHomeViewController.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 @@ -33,7 +33,6 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
@@ -84990,7 +85007,73 @@ index 736236d..dc00e6c 100644
          self.model.onRefreshAll = { [weak self] in self?.refreshAll() }
          self.model.onRefreshApp = { [weak self] id in self?.refreshApp(id) }
          self.model.onActivate = { [weak self] id in self?.activateApp(id) }
-@@ -409,26 +408,6 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -163,7 +162,9 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+     {
+         guard !self.model.isRefreshing else { return }
+ 
+-        let apps = InstalledApp.fetchAppsForRefreshingAll(in: DatabaseManager.shared.viewContext)
++        let apps = InstalledApp.fetchAppsForRefreshingAll(in: DatabaseManager.shared.viewContext).filter {
++            !(KeywayLiveContainer.isEmbedded && $0.bundleIdentifier == "com.kdt.livecontainer")
++        }
+         guard !apps.isEmpty else {
+             ToastView(error: OperationError.noInstalledApps).show(in: self)
+             return
+@@ -184,6 +185,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+     private func refreshApp(_ id: String)
+     {
+         guard let app = self.installedApp(for: id) else { return }
++        if self.isLiveContainerHost(app) { self.showLiveContainerHostAlert(); return }
+ 
+         self.model.markBusy(id, true)
+         let group = AppManager.shared.refresh([app], presentingViewController: self)
+@@ -232,6 +234,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+     private func activateApp(_ id: String)
+     {
+         guard let app = self.installedApp(for: id), !app.isActive else { return }
++        if self.isLiveContainerHost(app) { self.showLiveContainerHostAlert(); return }
+         self.model.markBusy(id, true)
+         self.activate(app)
+     }
+@@ -304,6 +307,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+     private func deactivateApp(_ id: String)
+     {
+         guard let app = self.installedApp(for: id), app.isActive else { return }
++        if self.isLiveContainerHost(app) { self.showLiveContainerHostAlert(); return }
+ 
+         self.model.markBusy(id, true)
+         AppManager.shared.deactivate(app, presentingViewController: self) { [weak self] result in
+@@ -325,6 +329,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+     private func removeApp(_ id: String)
+     {
+         guard let app = self.installedApp(for: id) else { return }
++        if self.isLiveContainerHost(app) { self.showLiveContainerHostAlert(); return }
+         let isActive = app.isActive
+         let name = app.name
+ 
+@@ -366,6 +371,22 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+         self.present(alert, animated: true)
+     }
+ 
++    private func isLiveContainerHost(_ app: InstalledApp) -> Bool
++    {
++        KeywayLiveContainer.isEmbedded && app.bundleIdentifier == "com.kdt.livecontainer"
++    }
++
++    private func showLiveContainerHostAlert()
++    {
++        let alert = UIAlertController(
++            title: NSLocalizedString("LiveContainer is the host app", comment: ""),
++            message: NSLocalizedString("Keyway runs inside LiveContainer, so it cannot refresh, deactivate or remove LiveContainer for you. Install a new LiveContainer+Keyway IPA over it with iLoader to update it — your apps and data stay in place.", comment: ""),
++            preferredStyle: .alert
++        )
++        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
++        self.present(alert, animated: true)
++    }
++
+     // MARK: - Navigation
+ 
+     private func openSettings()
+@@ -409,26 +430,6 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
          }
          self.present(feeds, animated: true)
      }
