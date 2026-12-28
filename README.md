@@ -22,7 +22,7 @@ Early. Auth is fixed, the Keyway identity (name + icon) is in, the restyle is in
 | New Sideloaded Apps home (Active / Inactive, glass expand, black cards + red outline, swipeable pages) | Done |
 | Slide-out Browse / News, App IDs tab, updates pill, Refresh All | Done |
 | `lara-f2` 3-app-limit bypass page | v1 in Alpha 2 — guided flow + Open lara-f2 + Disable App Limit toggle |
-| GitHub Releases | Alpha 2 out — [v0.7.0-alpha.2](https://github.com/gamingtech-bit/keyway/releases/tag/v0.7.0-alpha.2) |
+| GitHub Releases | Alpha 3 out — [v0.7.0-alpha.3](https://github.com/gamingtech-bit/keyway/releases/tag/v0.7.0-alpha.3) |
 
 ## What was broken, and what this fixes
 
@@ -34,7 +34,7 @@ Apple refuses about half of all newly provisioned anisette identities (worse sin
 
 ## Install
 
-Grab a build from [Releases](https://github.com/gamingtech-bit/keyway/releases) (Alpha 2: `v0.7.0-alpha.2`) and sign it with [iLoader](https://iloader.app/) 2.4.8+ using your own Apple ID. Builds are fake-signed; iLoader re-signs them on install.
+Grab a build from [Releases](https://github.com/gamingtech-bit/keyway/releases) (Alpha 3: `v0.7.0-alpha.3`) and sign it with [iLoader](https://iloader.app/) 2.4.8+ using your own Apple ID. Builds are fake-signed; iLoader re-signs them on install.
 
 - **Standalone:** `Keyway-*.ipa`
 - **Inside LiveContainer:** `LiveContainer+Keyway-*.ipa` — LiveContainer 3.8.18 with Keyway embedded as its SideStore. Install the combined IPA; open SideStore from inside LiveContainer.
