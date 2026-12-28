@@ -102,7 +102,8 @@ jobs:
           p = 'livecontainer/LiveContainer+SideStore.ipa'
           z = zipfile.ZipFile(p)
           assert z.testzip() is None, 'zip crc failure'
-          dylib = z.read('Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib')
+          # build_github.sh dylibifies SideStore -> SideStore.dylib, then renames it back to SideStore.
+          dylib = z.read('Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore')
           for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'com.apple.dt.Xcode'):
               assert dylib.count(marker) >= 1, f'missing marker {marker!r}'
           info = plistlib.loads(z.read('Payload/LiveContainer.app/Info.plist'))
