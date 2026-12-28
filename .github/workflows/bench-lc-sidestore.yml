@@ -1,0 +1,137 @@
+name: Bench LiveContainer + patched SideStore build
+
+on:
+  push:
+    paths:
+      - '.github/workflows/bench-lc-sidestore.yml'
+      - 'patches/sidesign-grandslam-20970.patch'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SIDESTORE_LC_COMMIT: 6c257acf15ef95a47759aaf4ff73819d5305d03a
+  LIVECONTAINER_COMMIT: 527ea7ec64b4a2ac9de4016cc7d20969a32e81f1
+
+jobs:
+  combined:
+    name: Build LiveContainer + SideStore IPA
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: brew install ldid xcbeautify wget
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1.7.0
+        with:
+          xcode-version: "27.2"
+
+      - name: Fetch LiveContainer/SideStore fork (LiveContainerSupport)
+        run: |
+          git clone https://github.com/LiveContainer/SideStore.git sidestore
+          git -C sidestore checkout "$SIDESTORE_LC_COMMIT"
+          git -C sidestore submodule update --init --recursive
+          git -C sidestore log -1 --format='%H %s'
+
+      - name: Apply SideSign GrandSlam patch (SideStore/SideSign#13)
+        run: |
+          git -C sidestore/Dependencies/SideSign apply -v "$GITHUB_WORKSPACE/patches/sidesign-grandslam-20970.patch"
+          git -C sidestore/Dependencies/SideSign diff --stat
+
+      - name: SideSign tests
+        run: |
+          set -o pipefail
+          # Pre-existing test target lacks Foundation import; PR #15 carries the same one-liner.
+          sed -i '' '1s/^/import Foundation\n/' sidestore/Dependencies/SideSign/Tests/SideSignTests/SideSignTests.swift
+          swift test --package-path sidestore/Dependencies/SideSign 2>&1 | tee sidesign-tests.log
+
+      - name: Build SideStore archive
+        run: |
+          set -o pipefail
+          cd sidestore
+          NSUnbufferedIO=YES make -B build 2>&1 | tee ../sidestore-build.log
+
+      - name: Fake-sign and package SideStore IPA
+        run: |
+          set -o pipefail
+          cd sidestore
+          make fakesign 2>&1 | tee -a ../sidestore-build.log
+          make ipa 2>&1 | tee -a ../sidestore-build.log
+
+      - name: Fetch LiveContainer
+        run: |
+          git clone https://github.com/LiveContainer/LiveContainer.git livecontainer
+          git -C livecontainer checkout "$LIVECONTAINER_COMMIT"
+          git -C livecontainer submodule update --init --recursive
+
+      - name: Archive LiveContainer
+        run: |
+          set -o pipefail
+          cd livecontainer
+          xcodebuild archive -archivePath archive -scheme LiveContainer -project LiveContainer.xcodeproj \
+            -sdk iphoneos -arch arm64 -configuration Release 2>&1 | tee ../livecontainer-build.log
+
+      - name: Package LiveContainer + patched SideStore
+        run: |
+          set -euo pipefail
+          cp sidestore/SideStore.ipa livecontainer/SideStore.ipa
+          cd livecontainer
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('.github/build_github.sh')
+          t = p.read_text()
+          old = 'wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa'
+          assert old in t, 'nightly wget line not found in build_github.sh'
+          t = t.replace(old, 'cp ../SideStore.ipa SideStore.ipa')
+          assert old not in t
+          p.write_text(t)
+          print('build_github.sh now packs workspace SideStore.ipa')
+          PY
+          scheme=LiveContainer archive_path=archive sh .github/build_github.sh 2>&1 | tee ../livecontainer-package.log
+
+      - name: Verify and stamp combined IPA
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, plistlib, zipfile
+          p = 'livecontainer/LiveContainer+SideStore.ipa'
+          z = zipfile.ZipFile(p)
+          assert z.testzip() is None, 'zip crc failure'
+          dylib = z.read('Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib')
+          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'com.apple.dt.Xcode'):
+              assert dylib.count(marker) >= 1, f'missing marker {marker!r}'
+          info = plistlib.loads(z.read('Payload/LiveContainer.app/Info.plist'))
+          ss_info = plistlib.loads(z.read('Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Info.plist'))
+          print('LC bundle:', info.get('CFBundleIdentifier'), 'version:', info.get('CFBundleShortVersionString'), info.get('CFBundleVersion'))
+          print('embedded SideStore:', ss_info.get('CFBundleIdentifier'), 'version:', ss_info.get('CFBundleShortVersionString'), ss_info.get('CFBundleVersion'))
+          print('embedded SideStore binary sha256:', hashlib.sha256(dylib).hexdigest())
+          print('markers OK')
+          PY
+          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+SideStore-grandslam20970.ipa
+          sha256sum LiveContainer+SideStore-grandslam20970.ipa | tee LiveContainer+SideStore.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload combined IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: LiveContainer+SideStore-grandslam20970-ipa
+          path: |
+            LiveContainer+SideStore-grandslam20970.ipa
+            LiveContainer+SideStore.ipa.sha256
+          if-no-files-found: error
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lc-build-logs
+          path: |
+            sidesign-tests.log
+            sidestore-build.log
+            livecontainer-build.log
+            livecontainer-package.log
+          if-no-files-found: ignore
