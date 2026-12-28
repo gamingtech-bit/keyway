@@ -1,0 +1,1497 @@
+diff --git a/AltStore/TabBarController.swift b/AltStore/TabBarController.swift
+index e01c42a..44659b9 100644
+--- a/AltStore/TabBarController.swift
++++ b/AltStore/TabBarController.swift
+@@ -106,6 +106,12 @@ final class TabBarController: UITabBarController
+         self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
+         
+         self.configureSidebarIfNeeded()
++        
++        #if !os(tvOS)
++        if #available(iOS 15.0, *) {
++            KeywayIntegration.install(in: self)
++        }
++        #endif
+     }
+     
+     override func viewWillAppear(_ animated: Bool)
+diff --git a/AltStore/iOS/Main.storyboard b/AltStore/iOS/Main.storyboard
+index 1c75d4e..52f9618 100644
+--- a/AltStore/iOS/Main.storyboard
++++ b/AltStore/iOS/Main.storyboard
+@@ -781,7 +781,7 @@
+         <!--App IDs-->
+         <scene sceneID="kvf-US-rRe">
+             <objects>
+-                <collectionViewController title="App IDs" id="y1A-Nm-mw7" customClass="AppIDsViewController" customModule="SideStore" customModuleProvider="target" sceneMemberID="viewController">
++                <collectionViewController title="App IDs" storyboardIdentifier="keywayAppIDs" id="y1A-Nm-mw7" customClass="AppIDsViewController" customModule="SideStore" customModuleProvider="target" sceneMemberID="viewController">
+                     <collectionView key="view" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" dataMode="prototypes" id="v1r-C8-h6h">
+                         <rect key="frame" x="0.0" y="0.0" width="375" height="647"/>
+                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+diff --git a/SideStore/Views/Keyway/KeywayFeedsViewController.swift b/SideStore/Views/Keyway/KeywayFeedsViewController.swift
+new file mode 100644
+index 0000000..0572b50
+--- /dev/null
++++ b/SideStore/Views/Keyway/KeywayFeedsViewController.swift
+@@ -0,0 +1,240 @@
++//
++//  KeywayFeedsViewController.swift
++//  Keyway
++//
++//  Horizontally slid-in page that hosts Browse, News and Sources.
++//
++
++#if !os(tvOS)
++
++import UIKit
++
++final class KeywayFeedsViewController: UIViewController, UINavigationControllerDelegate
++{
++    private enum Segment: Int
++    {
++        case browse = 0
++        case news = 1
++        case sources = 2
++    }
++
++    private let browseNav: UINavigationController
++    private let newsNav: UINavigationController
++    private let sourcesNav: UINavigationController
++    private var currentNav: UINavigationController?
++    private var segment: Segment = .browse
++
++    private let header = UIView()
++    private let backButton = UIButton(type: .system)
++    private let segmentedControl = UISegmentedControl(items: ["Browse", "News"])
++    private let sourcesButton = UIButton(type: .system)
++    private let container = UIView()
++    private var containerTopToHeader: NSLayoutConstraint!
++    private var containerTopToSafeArea: NSLayoutConstraint!
++
++    init(browseNav: UINavigationController, newsNav: UINavigationController, sourcesNav: UINavigationController)
++    {
++        self.browseNav = browseNav
++        self.newsNav = newsNav
++        self.sourcesNav = sourcesNav
++        super.init(nibName: nil, bundle: nil)
++    }
++
++    required init?(coder: NSCoder)
++    {
++        fatalError("init(coder:) has not been implemented")
++    }
++
++    override func viewDidLoad()
++    {
++        super.viewDidLoad()
++
++        self.view.backgroundColor = .black
++
++        self.header.translatesAutoresizingMaskIntoConstraints = false
++        self.container.translatesAutoresizingMaskIntoConstraints = false
++        self.view.addSubview(self.container)
++        self.view.addSubview(self.header)
++
++        self.containerTopToHeader = self.container.topAnchor.constraint(equalTo: self.header.bottomAnchor, constant: 6)
++        self.containerTopToSafeArea = self.container.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor)
++
++        NSLayoutConstraint.activate([
++            self.header.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor),
++            self.header.leadingAnchor.constraint(equalTo: self.view.leadingAnchor, constant: 16),
++            self.header.trailingAnchor.constraint(equalTo: self.view.trailingAnchor, constant: -16),
++            self.header.heightAnchor.constraint(equalToConstant: 44),
++
++            self.container.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
++            self.container.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
++            self.container.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
++        ])
++        self.containerTopToHeader.isActive = true
++
++        self.backButton.setImage(UIImage(systemName: "chevron.left"), for: .normal)
++        self.backButton.tintColor = .white
++        self.backButton.backgroundColor = UIColor(white: 0.09, alpha: 1.0)
++        self.backButton.layer.cornerRadius = 20
++        self.backButton.translatesAutoresizingMaskIntoConstraints = false
++        self.backButton.addTarget(self, action: #selector(goBack), for: .touchUpInside)
++
++        self.segmentedControl.selectedSegmentIndex = 0
++        self.segmentedControl.selectedSegmentTintColor = .altPrimary
++        self.segmentedControl.backgroundColor = UIColor(white: 0.09, alpha: 1.0)
++        self.segmentedControl.setTitleTextAttributes([
++            .foregroundColor: UIColor.white,
++            .font: UIFont.systemFont(ofSize: 13, weight: .semibold)
++        ], for: .normal)
++        self.segmentedControl.setTitleTextAttributes([
++            .foregroundColor: UIColor.white,
++            .font: UIFont.systemFont(ofSize: 13, weight: .bold)
++        ], for: .selected)
++        self.segmentedControl.translatesAutoresizingMaskIntoConstraints = false
++        self.segmentedControl.addTarget(self, action: #selector(segmentChanged), for: .valueChanged)
++
++        self.sourcesButton.setImage(UIImage(systemName: "square.stack.3d.up.fill"), for: .normal)
++        self.sourcesButton.tintColor = .white
++        self.sourcesButton.backgroundColor = UIColor(white: 0.09, alpha: 1.0)
++        self.sourcesButton.layer.cornerRadius = 20
++        self.sourcesButton.translatesAutoresizingMaskIntoConstraints = false
++        self.sourcesButton.addTarget(self, action: #selector(showSources), for: .touchUpInside)
++
++        self.header.addSubview(self.backButton)
++        self.header.addSubview(self.segmentedControl)
++        self.header.addSubview(self.sourcesButton)
++
++        NSLayoutConstraint.activate([
++            self.backButton.leadingAnchor.constraint(equalTo: self.header.leadingAnchor),
++            self.backButton.centerYAnchor.constraint(equalTo: self.header.centerYAnchor),
++            self.backButton.widthAnchor.constraint(equalToConstant: 40),
++            self.backButton.heightAnchor.constraint(equalToConstant: 40),
++
++            self.segmentedControl.centerXAnchor.constraint(equalTo: self.header.centerXAnchor),
++            self.segmentedControl.centerYAnchor.constraint(equalTo: self.header.centerYAnchor),
++            self.segmentedControl.widthAnchor.constraint(equalToConstant: 220),
++            self.segmentedControl.heightAnchor.constraint(equalToConstant: 36),
++
++            self.sourcesButton.trailingAnchor.constraint(equalTo: self.header.trailingAnchor),
++            self.sourcesButton.centerYAnchor.constraint(equalTo: self.header.centerYAnchor),
++            self.sourcesButton.widthAnchor.constraint(equalToConstant: 40),
++            self.sourcesButton.heightAnchor.constraint(equalToConstant: 40),
++        ])
++
++        for nav in [self.browseNav, self.newsNav, self.sourcesNav] {
++            nav.delegate = self
++            nav.setNavigationBarHidden(true, animated: false)
++            nav.navigationBar.tintColor = .altPrimary
++        }
++
++        self.show(.browse)
++    }
++
++    override func viewWillAppear(_ animated: Bool)
++    {
++        super.viewWillAppear(animated)
++        self.navigationController?.setNavigationBarHidden(true, animated: animated)
++        self.updateChrome()
++    }
++
++    override func viewDidAppear(_ animated: Bool)
++    {
++        super.viewDidAppear(animated)
++        self.updateChrome()
++    }
++
++    @objc private func goBack()
++    {
++        self.navigationController?.popViewController(animated: true)
++    }
++
++    @objc private func segmentChanged()
++    {
++        switch self.segmentedControl.selectedSegmentIndex {
++        case 0: self.show(.browse)
++        case 1: self.show(.news)
++        default: break
++        }
++    }
++
++    @objc private func showSources()
++    {
++        self.show(.sources)
++    }
++
++    private func nav(for segment: Segment) -> UINavigationController
++    {
++        switch segment {
++        case .browse: return self.browseNav
++        case .news: return self.newsNav
++        case .sources: return self.sourcesNav
++        }
++    }
++
++    private func show(_ segment: Segment)
++    {
++        self.segment = segment
++        let nav = self.nav(for: segment)
++
++        if let current = self.currentNav, current !== nav {
++            current.willMove(toParent: nil)
++            current.view.removeFromSuperview()
++            current.removeFromParent()
++        }
++
++        if nav.parent !== self {
++            if nav.parent != nil {
++                nav.willMove(toParent: nil)
++                nav.view.removeFromSuperview()
++                nav.removeFromParent()
++            }
++
++            self.addChild(nav)
++            nav.view.translatesAutoresizingMaskIntoConstraints = false
++            self.container.addSubview(nav.view)
++            NSLayoutConstraint.activate([
++                nav.view.topAnchor.constraint(equalTo: self.container.topAnchor),
++                nav.view.bottomAnchor.constraint(equalTo: self.container.bottomAnchor),
++                nav.view.leadingAnchor.constraint(equalTo: self.container.leadingAnchor),
++                nav.view.trailingAnchor.constraint(equalTo: self.container.trailingAnchor),
++            ])
++            nav.didMove(toParent: self)
++        } else {
++            self.container.bringSubviewToFront(nav.view)
++        }
++
++        self.currentNav = nav
++
++        switch segment {
++        case .browse: self.segmentedControl.selectedSegmentIndex = 0
++        case .news: self.segmentedControl.selectedSegmentIndex = 1
++        case .sources: self.segmentedControl.selectedSegmentIndex = UISegmentedControl.noSegment
++        }
++
++        self.sourcesButton.tintColor = (segment == .sources) ? .altPrimary : .white
++        self.updateChrome()
++    }
++
++    private func updateChrome()
++    {
++        guard let current = self.currentNav else { return }
++        let atRoot = current.viewControllers.count <= 1
++
++        self.header.isHidden = !atRoot
++        self.containerTopToHeader.isActive = atRoot
++        self.containerTopToSafeArea.isActive = !atRoot
++        current.setNavigationBarHidden(atRoot, animated: false)
++    }
++
++    func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool)
++    {
++        guard navigationController === self.currentNav else { return }
++        let atRoot = (viewController === navigationController.viewControllers.first)
++
++        self.header.isHidden = !atRoot
++        self.containerTopToHeader.isActive = atRoot
++        self.containerTopToSafeArea.isActive = !atRoot
++        navigationController.setNavigationBarHidden(atRoot, animated: animated)
++    }
++}
++
++#endif
+diff --git a/SideStore/Views/Keyway/KeywayHomeModel.swift b/SideStore/Views/Keyway/KeywayHomeModel.swift
+new file mode 100644
+index 0000000..c1a5d59
+--- /dev/null
++++ b/SideStore/Views/Keyway/KeywayHomeModel.swift
+@@ -0,0 +1,231 @@
++//
++//  KeywayHomeModel.swift
++//  Keyway
++//
++//  Data + state for the Sideloaded Apps home screen.
++//
++
++#if !os(tvOS)
++
++import UIKit
++import Combine
++import CoreData
++
++@MainActor
++final class KeywayHomeModel: ObservableObject
++{
++    struct AppItem: Identifiable, Equatable
++    {
++        let id: String                 // bundleIdentifier
++        let name: String
++        let isActive: Bool
++        let hasUpdate: Bool
++        let expirationDate: Date?
++        let objectID: NSManagedObjectID
++        var icon: UIImage?
++        var sizeBytes: Int64?
++
++        static func == (lhs: AppItem, rhs: AppItem) -> Bool
++        {
++            lhs.id == rhs.id && lhs.name == rhs.name && lhs.isActive == rhs.isActive &&
++            lhs.hasUpdate == rhs.hasUpdate && lhs.expirationDate == rhs.expirationDate &&
++            lhs.icon === rhs.icon && lhs.sizeBytes == rhs.sizeBytes
++        }
++
++        var daysRemaining: Int?
++        {
++            guard let expirationDate else { return nil }
++            return max(0, Int(ceil(expirationDate.timeIntervalSinceNow / 86_400)))
++        }
++
++        var sizeText: String
++        {
++            guard let sizeBytes else { return "App size: …" }
++            return "App size: " + ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)
++        }
++    }
++
++    @Published private(set) var active: [AppItem] = []
++    @Published private(set) var inactive: [AppItem] = []
++    @Published var expandedID: String?
++    @Published var isRefreshing = false
++    @Published var isInstalling = false
++    @Published var busyIDs: Set<String> = []
++
++    // Host actions, wired up by KeywayHomeViewController.
++    var onAdd: () -> Void = {}
++    var onSettings: () -> Void = {}
++    var onFeeds: () -> Void = {}
++    var onAppIDs: () -> Void = {}
++    var onBypass: () -> Void = {}
++    var onRefreshAll: () -> Void = {}
++    var onRefreshApp: (String) -> Void = { _ in }
++    var onActivate: (String) -> Void = { _ in }
++    var onDeactivate: (String) -> Void = { _ in }
++    var onRemove: (String) -> Void = { _ in }
++
++    private var iconCache: [String: UIImage] = [:]
++    private var sizeCache: [String: Int64] = [:]
++    private var loadingIcons: Set<String> = []
++    private var loadingSizes: Set<String> = []
++    private var observers: [NSObjectProtocol] = []
++
++    var updateCount: Int
++    {
++        (active + inactive).filter(\.hasUpdate).count
++    }
++
++    init()
++    {
++        let center = NotificationCenter.default
++        let names: [Notification.Name] = [.NSManagedObjectContextDidSave, UIApplication.didBecomeActiveNotification]
++        for name in names {
++            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
++                Task { @MainActor [weak self] in self?.reload() }
++            }
++            observers.append(token)
++        }
++    }
++
++    deinit
++    {
++        observers.forEach { NotificationCenter.default.removeObserver($0) }
++    }
++
++    func item(for id: String) -> AppItem?
++    {
++        active.first(where: { $0.id == id }) ?? inactive.first(where: { $0.id == id })
++    }
++
++    func reload()
++    {
++        let context = DatabaseManager.shared.viewContext
++
++        let activeApps = InstalledApp.fetchActiveApps(in: context)
++            .sorted { $0.expirationDate < $1.expirationDate }
++        let inactiveFetch = InstalledApp.fetchRequest()
++        inactiveFetch.predicate = NSPredicate(format: "%K == NO", #keyPath(InstalledApp.isActive))
++        let inactiveApps = (try? context.fetch(inactiveFetch)) ?? []
++        let sortedInactive = inactiveApps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
++
++        active = makeItems(from: activeApps)
++        inactive = makeItems(from: sortedInactive)
++
++        loadMissingIcons()
++        loadMissingSizes()
++    }
++
++    private func makeItems(from apps: [InstalledApp]) -> [AppItem]
++    {
++        apps.map { app in
++            let id = app.bundleIdentifier
++            return AppItem(
++                id: id,
++                name: app.name,
++                isActive: app.isActive,
++                hasUpdate: app.hasUpdate,
++                expirationDate: app.expirationDate,
++                objectID: app.objectID,
++                icon: iconCache[id],
++                sizeBytes: sizeCache[id]
++            )
++        }
++    }
++
++    private func loadMissingIcons()
++    {
++        let apps = active + inactive
++        for item in apps where item.icon == nil && !loadingIcons.contains(item.id) {
++            loadingIcons.insert(item.id)
++            let objectID = item.objectID
++            let id = item.id
++            Task { @MainActor [weak self] in
++                guard let self else { return }
++                defer { self.loadingIcons.remove(id) }
++                guard let app = try? self.liveApp(for: objectID) else { return }
++                let icon = try? await app.loadIcon()
++                if let icon {
++                    self.iconCache[id] = icon
++                    self.setIcon(icon, for: id)
++                }
++            }
++        }
++    }
++
++    private func liveApp(for objectID: NSManagedObjectID) throws -> InstalledApp
++    {
++        let context = DatabaseManager.shared.viewContext
++        guard let app = context.object(with: objectID) as? InstalledApp, !app.isDeleted, app.managedObjectContext != nil else {
++            throw NSError(domain: "KeywayHome", code: 1)
++        }
++        return app
++    }
++
++    private func loadMissingSizes()
++    {
++        for item in inactive where item.sizeBytes == nil && !loadingSizes.contains(item.id) {
++            loadingSizes.insert(item.id)
++            let objectID = item.objectID
++            let id = item.id
++            Task { @MainActor [weak self] in
++                guard let self else { return }
++                guard let app = try? self.liveApp(for: objectID) else {
++                    self.loadingSizes.remove(id)
++                    return
++                }
++                let directory = app.directoryURL
++                let size = await Task.detached(priority: .utility) {
++                    Self.directorySize(at: directory)
++                }.value
++                self.sizeCache[id] = size
++                self.loadingSizes.remove(id)
++                self.setSize(size, for: id)
++            }
++        }
++    }
++
++    nonisolated private static func directorySize(at url: URL) -> Int64
++    {
++        var isDirectory: ObjCBool = false
++        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return 0 }
++
++        var total: Int64 = 0
++        let keys: [URLResourceKey] = [.isRegularFileKey, .totalFileAllocatedSizeKey, .fileSizeKey]
++        if let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) {
++            for case let fileURL as URL in enumerator {
++                guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
++                      values.isRegularFile == true else { continue }
++                total += Int64(values.totalFileAllocatedSize ?? values.fileSize ?? 0)
++            }
++        }
++        return total
++    }
++
++    private func setIcon(_ icon: UIImage, for id: String)
++    {
++        if let index = active.firstIndex(where: { $0.id == id }) {
++            active[index].icon = icon
++        }
++        if let index = inactive.firstIndex(where: { $0.id == id }) {
++            inactive[index].icon = icon
++        }
++    }
++
++    private func setSize(_ size: Int64, for id: String)
++    {
++        if let index = inactive.firstIndex(where: { $0.id == id }) {
++            inactive[index].sizeBytes = size
++        }
++    }
++
++    func markBusy(_ id: String, _ busy: Bool)
++    {
++        if busy {
++            busyIDs.insert(id)
++        } else {
++            busyIDs.remove(id)
++        }
++    }
++}
++
++#endif
+diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
+new file mode 100644
+index 0000000..428e9dc
+--- /dev/null
++++ b/SideStore/Views/Keyway/KeywayHomeView.swift
+@@ -0,0 +1,538 @@
++//
++//  KeywayHomeView.swift
++//  Keyway
++//
++//  Sideloaded Apps — OLED black, red accents, Active / Inactive columns, glass expand.
++//
++
++#if !os(tvOS)
++
++import SwiftUI
++
++@MainActor
++struct KeywayHomeView: View
++{
++    @ObservedObject var model: KeywayHomeModel
++    @Namespace private var cardNamespace
++
++    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
++    private let surface = Color(red: 0.075, green: 0.075, blue: 0.085)
++
++    var body: some View
++    {
++        ZStack
++        {
++            Color.black.ignoresSafeArea()
++
++            VStack(spacing: 0)
++            {
++                topBar
++                    .padding(.horizontal, 18)
++                    .padding(.top, 8)
++
++                titleRow
++                    .padding(.horizontal, 18)
++                    .padding(.top, 14)
++
++                refreshRow
++                    .padding(.top, 14)
++
++                ScrollView(showsIndicators: false)
++                {
++                    columns
++                        .padding(.horizontal, 16)
++                        .padding(.top, 18)
++                        .padding(.bottom, 24)
++                }
++
++                bottomBar
++                    .padding(.horizontal, 16)
++                    .padding(.bottom, 8)
++            }
++
++            if let expanded = expandedItem
++            {
++                expandedOverlay(expanded)
++            }
++        }
++        .preferredColorScheme(.dark)
++    }
++
++    private var expandedItem: KeywayHomeModel.AppItem?
++    {
++        guard let id = model.expandedID else { return nil }
++        return model.item(for: id)
++    }
++
++    // MARK: - Top
++
++    private var topBar: some View
++    {
++        HStack
++        {
++            Button(action: { model.onAdd() })
++            {
++                HStack(spacing: 6)
++                {
++                    if model.isInstalling
++                    {
++                        ProgressView().progressViewStyle(CircularProgressViewStyle(tint: .white)).scaleEffect(0.7)
++                    }
++                    else
++                    {
++                        Image(systemName: "plus").font(.system(size: 13, weight: .heavy))
++                    }
++                    Text("ADD").font(.system(size: 14, weight: .heavy)).kerning(0.6)
++                }
++                .foregroundColor(.white)
++                .padding(.horizontal, 16)
++                .frame(height: 40)
++                .background(Capsule().fill(Color(white: 0.09)))
++                .overlay(Capsule().stroke(keywayRed.opacity(0.55), lineWidth: 1))
++            }
++            .buttonStyle(.plain)
++
++            Spacer()
++
++            Button(action: { model.onSettings() })
++            {
++                Image(systemName: "gearshape.fill")
++                    .font(.system(size: 17, weight: .semibold))
++                    .foregroundColor(.white)
++                    .frame(width: 40, height: 40)
++                    .background(Circle().fill(Color(white: 0.09)))
++                    .overlay(Circle().stroke(Color.white.opacity(0.1), lineWidth: 1))
++            }
++            .buttonStyle(.plain)
++            .accessibilityLabel("Settings")
++        }
++    }
++
++    private var titleRow: some View
++    {
++        HStack(alignment: .center, spacing: 10)
++        {
++            Text("Sideloaded Apps")
++                .font(.system(size: 33, weight: .heavy))
++                .foregroundColor(.white)
++                .lineLimit(1)
++                .minimumScaleFactor(0.7)
++
++            updatesPill
++
++            Spacer(minLength: 0)
++        }
++    }
++
++    private var updatesPill: some View
++    {
++        let count = model.updateCount
++        return HStack(spacing: 4)
++        {
++            if count > 0
++            {
++                Circle().fill(Color.white).frame(width: 5, height: 5)
++                Text("\(count) updates")
++            }
++            else
++            {
++                Text("updates")
++            }
++        }
++        .font(.system(size: 11, weight: .bold))
++        .foregroundColor(count > 0 ? .white : keywayRed)
++        .padding(.horizontal, 10)
++        .frame(height: 24)
++        .background(Capsule().fill(count > 0 ? keywayRed : keywayRed.opacity(0.12)))
++        .overlay(Capsule().stroke(keywayRed.opacity(count > 0 ? 0 : 0.5), lineWidth: 1))
++        .fixedSize()
++    }
++
++    private var refreshRow: some View
++    {
++        HStack
++        {
++            Spacer()
++            Button(action: { model.onRefreshAll() })
++            {
++                HStack(spacing: 8)
++                {
++                    if model.isRefreshing
++                    {
++                        ProgressView().progressViewStyle(CircularProgressViewStyle(tint: keywayRed)).scaleEffect(0.75)
++                    }
++                    else
++                    {
++                        Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .bold))
++                    }
++                    Text("Refresh All").font(.system(size: 15, weight: .semibold))
++                }
++                .foregroundColor(keywayRed)
++                .padding(.horizontal, 18)
++                .frame(height: 38)
++                .background(Capsule().fill(keywayRed.opacity(0.12)))
++                .overlay(Capsule().stroke(keywayRed.opacity(0.45), lineWidth: 1))
++            }
++            .buttonStyle(.plain)
++            .disabled(model.isRefreshing)
++            Spacer()
++        }
++    }
++
++    // MARK: - Columns
++
++    private var columns: some View
++    {
++        HStack(alignment: .top, spacing: 10)
++        {
++            column(title: "Active", items: model.active, emptyText: "No active apps\nTap + ADD to sideload one")
++                .frame(maxWidth: .infinity, alignment: .topLeading)
++
++            Rectangle()
++                .fill(keywayRed.opacity(0.28))
++                .frame(width: 1)
++                .frame(maxHeight: .infinity)
++
++            column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive\nDeactivated apps keep their files here")
++                .frame(maxWidth: .infinity, alignment: .topLeading)
++        }
++        .fixedSize(horizontal: false, vertical: true)
++    }
++
++    private func column(title: String, items: [KeywayHomeModel.AppItem], emptyText: String) -> some View
++    {
++        VStack(alignment: .leading, spacing: 10)
++        {
++            HStack(spacing: 6)
++            {
++                Text(title)
++                    .font(.system(size: 20, weight: .bold))
++                    .foregroundColor(.white)
++                Text("\(items.count)")
++                    .font(.system(size: 12, weight: .bold))
++                    .foregroundColor(keywayRed)
++                    .padding(.horizontal, 7)
++                    .frame(height: 20)
++                    .background(Capsule().fill(keywayRed.opacity(0.14)))
++            }
++            .padding(.bottom, 2)
++
++            if items.isEmpty
++            {
++                Text(emptyText)
++                    .font(.system(size: 12, weight: .medium))
++                    .foregroundColor(Color.white.opacity(0.35))
++                    .multilineTextAlignment(.leading)
++                    .fixedSize(horizontal: false, vertical: true)
++                    .padding(14)
++                    .frame(maxWidth: .infinity, alignment: .leading)
++                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
++            }
++            else
++            {
++                ForEach(items)
++                { item in
++                    card(item)
++                }
++            }
++        }
++    }
++
++    private func card(_ item: KeywayHomeModel.AppItem) -> some View
++    {
++        let isExpanded = model.expandedID == item.id
++        return Button(action: {
++            withAnimation(.spring(response: 0.44, dampingFraction: 0.86))
++            {
++                model.expandedID = item.id
++            }
++        })
++        {
++            VStack(alignment: .leading, spacing: 9)
++            {
++                HStack(alignment: .top)
++                {
++                    appIcon(item.icon, size: 46, radius: 12)
++                    Spacer(minLength: 0)
++                    if item.hasUpdate
++                    {
++                        Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
++                    }
++                }
++
++                Text(item.name)
++                    .font(.system(size: 15, weight: .semibold))
++                    .foregroundColor(.white)
++                    .lineLimit(2)
++                    .minimumScaleFactor(0.55)
++                    .multilineTextAlignment(.leading)
++                    .fixedSize(horizontal: false, vertical: true)
++
++                Text(statusText(for: item))
++                    .font(.system(size: 12, weight: .semibold))
++                    .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : Color.white.opacity(0.5))
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.65)
++            }
++            .padding(12)
++            .frame(maxWidth: .infinity, alignment: .leading)
++            .background(
++                RoundedRectangle(cornerRadius: 22, style: .continuous)
++                    .fill(item.isActive ? surface : Color(red: 0.055, green: 0.055, blue: 0.06))
++            )
++            .overlay(
++                RoundedRectangle(cornerRadius: 22, style: .continuous)
++                    .stroke(item.isActive ? keywayRed.opacity(0.38) : Color.white.opacity(0.08), lineWidth: 1)
++            )
++        }
++        .buttonStyle(.plain)
++        .opacity(isExpanded ? 0.001 : 1)
++        .matchedGeometryEffect(id: "kcard-\(item.id)", in: cardNamespace)
++        .disabled(model.busyIDs.contains(item.id))
++    }
++
++    private func statusText(for item: KeywayHomeModel.AppItem) -> String
++    {
++        if item.isActive
++        {
++            guard let days = item.daysRemaining else { return "Days: —" }
++            return days <= 0 ? "Expired" : "Days: \(days)"
++        }
++        return item.sizeText
++    }
++
++    @ViewBuilder
++    private func appIcon(_ image: UIImage?, size: CGFloat, radius: CGFloat) -> some View
++    {
++        if let image
++        {
++            Image(uiImage: image)
++                .resizable()
++                .aspectRatio(contentMode: .fill)
++                .frame(width: size, height: size)
++                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
++                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 0.5))
++        }
++        else
++        {
++            RoundedRectangle(cornerRadius: radius, style: .continuous)
++                .fill(Color.white.opacity(0.08))
++                .frame(width: size, height: size)
++                .overlay(Image(systemName: "app.fill").font(.system(size: size * 0.42)).foregroundColor(Color.white.opacity(0.35)))
++        }
++    }
++
++    // MARK: - Expanded card
++
++    private func expandedOverlay(_ item: KeywayHomeModel.AppItem) -> some View
++    {
++        ZStack
++        {
++            Color.black.opacity(0.66)
++                .ignoresSafeArea()
++                .onTapGesture { closeExpanded() }
++
++            VStack(alignment: .leading, spacing: 16)
++            {
++                HStack(alignment: .top, spacing: 14)
++                {
++                    appIcon(item.icon, size: 68, radius: 16)
++
++                    VStack(alignment: .leading, spacing: 5)
++                    {
++                        Text(item.name)
++                            .font(.system(size: 22, weight: .heavy))
++                            .foregroundColor(.white)
++                            .lineLimit(2)
++                            .minimumScaleFactor(0.55)
++                            .multilineTextAlignment(.leading)
++
++                        Text(item.isActive ? "Active · \(statusText(for: item))" : "Inactive · \(statusText(for: item))")
++                            .font(.system(size: 13, weight: .semibold))
++                            .foregroundColor(keywayRed)
++
++                        Text(item.id)
++                            .font(.system(size: 11, weight: .regular))
++                            .foregroundColor(Color.white.opacity(0.42))
++                            .lineLimit(1)
++                            .truncationMode(.middle)
++                    }
++
++                    Spacer(minLength: 0)
++
++                    Button(action: { closeExpanded() })
++                    {
++                        Image(systemName: "xmark")
++                            .font(.system(size: 12, weight: .bold))
++                            .foregroundColor(.white)
++                            .frame(width: 30, height: 30)
++                            .background(Circle().fill(Color.white.opacity(0.12)))
++                    }
++                    .buttonStyle(.plain)
++                }
++
++                LinearGradient(colors: [keywayRed.opacity(0.75), keywayRed.opacity(0.0)], startPoint: .leading, endPoint: .trailing)
++                    .frame(height: 1)
++
++                if item.isActive, let expiration = item.expirationDate
++                {
++                    Text("Expires \(expiration.formatted(date: .abbreviated, time: .shortened))")
++                        .font(.system(size: 12, weight: .medium))
++                        .foregroundColor(Color.white.opacity(0.5))
++                }
++
++                if item.isActive
++                {
++                    HStack(spacing: 10)
++                    {
++                        detailAction("Refresh", systemImage: "arrow.clockwise", primary: true) {
++                            model.onRefreshApp(item.id)
++                            closeExpanded()
++                        }
++                        detailAction("Deactivate", systemImage: "pause.fill") {
++                            model.onDeactivate(item.id)
++                            closeExpanded()
++                        }
++                    }
++                    Button(action: {
++                        model.onRemove(item.id)
++                        closeExpanded()
++                    })
++                    {
++                        Text("Remove from device")
++                            .font(.system(size: 12, weight: .semibold))
++                            .foregroundColor(Color.white.opacity(0.45))
++                            .frame(maxWidth: .infinity)
++                            .frame(height: 30)
++                    }
++                    .buttonStyle(.plain)
++                }
++                else
++                {
++                    HStack(spacing: 10)
++                    {
++                        detailAction("Activate", systemImage: "play.fill", primary: true) {
++                            model.onActivate(item.id)
++                            closeExpanded()
++                        }
++                        detailAction("Delete", systemImage: "trash") {
++                            model.onRemove(item.id)
++                            closeExpanded()
++                        }
++                    }
++                }
++            }
++            .padding(20)
++            .frame(maxWidth: 360)
++            .background(
++                ZStack
++                {
++                    RoundedRectangle(cornerRadius: 32, style: .continuous).fill(.ultraThinMaterial)
++                    RoundedRectangle(cornerRadius: 32, style: .continuous).fill(Color.black.opacity(0.52))
++                }
++            )
++            .overlay(
++                RoundedRectangle(cornerRadius: 32, style: .continuous)
++                    .stroke(
++                        LinearGradient(
++                            colors: [Color.white.opacity(0.4), keywayRed.opacity(0.5), Color.white.opacity(0.08)],
++                            startPoint: .topLeading,
++                            endPoint: .bottomTrailing
++                        ),
++                        lineWidth: 1.1
++                    )
++            )
++            .shadow(color: keywayRed.opacity(0.28), radius: 34, x: 0, y: 12)
++            .shadow(color: Color.black.opacity(0.6), radius: 24, x: 0, y: 10)
++            .padding(.horizontal, 22)
++            .matchedGeometryEffect(id: "kcard-\(item.id)", in: cardNamespace)
++            .transition(.opacity)
++        }
++        .zIndex(10)
++    }
++
++    private func closeExpanded()
++    {
++        withAnimation(.spring(response: 0.4, dampingFraction: 0.88))
++        {
++            model.expandedID = nil
++        }
++    }
++
++    private func detailAction(_ title: String, systemImage: String, primary: Bool = false, action: @escaping () -> Void) -> some View
++    {
++        Button(action: action)
++        {
++            HStack(spacing: 6)
++            {
++                Image(systemName: systemImage).font(.system(size: 12, weight: .bold))
++                Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
++            }
++            .foregroundColor(primary ? .white : Color.white.opacity(0.9))
++            .frame(maxWidth: .infinity)
++            .frame(height: 42)
++            .background(Capsule().fill(primary ? keywayRed : Color.white.opacity(0.1)))
++            .overlay(Capsule().stroke(primary ? Color.clear : Color.white.opacity(0.14), lineWidth: 1))
++        }
++        .buttonStyle(.plain)
++    }
++
++    // MARK: - Bottom bar
++
++    private var bottomBar: some View
++    {
++        HStack(spacing: 10)
++        {
++            Button(action: { model.onFeeds() })
++            {
++                Image(systemName: "line.3.horizontal")
++                    .font(.system(size: 19, weight: .bold))
++                    .foregroundColor(.white)
++                    .frame(width: 54, height: 54)
++                    .background(Circle().fill(Color(white: 0.085)))
++                    .overlay(Circle().stroke(Color.white.opacity(0.1), lineWidth: 1))
++            }
++            .buttonStyle(.plain)
++            .accessibilityLabel("Browse and News")
++
++            HStack(spacing: 2)
++            {
++                Text("My apps")
++                    .font(.system(size: 12, weight: .bold))
++                    .foregroundColor(.white)
++                    .padding(.horizontal, 12)
++                    .frame(height: 40)
++                    .background(Capsule().fill(keywayRed.opacity(0.28)))
++                    .overlay(Capsule().stroke(keywayRed.opacity(0.75), lineWidth: 1))
++
++                Button(action: { model.onAppIDs() })
++                {
++                    Text("App IDs")
++                        .font(.system(size: 12, weight: .semibold))
++                        .foregroundColor(Color.white.opacity(0.78))
++                        .padding(.horizontal, 11)
++                        .frame(height: 40)
++                }
++                .buttonStyle(.plain)
++
++                Button(action: { model.onBypass() })
++                {
++                    Text("bypass 3 app limit")
++                        .font(.system(size: 11, weight: .semibold))
++                        .foregroundColor(Color.white.opacity(0.78))
++                        .lineLimit(1)
++                        .minimumScaleFactor(0.75)
++                        .padding(.horizontal, 11)
++                        .frame(height: 40)
++                }
++                .buttonStyle(.plain)
++            }
++            .padding(4)
++            .background(Capsule().fill(Color(white: 0.07)))
++            .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1))
++            .frame(maxWidth: .infinity)
++        }
++    }
++}
++
++#endif
+diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
+new file mode 100644
+index 0000000..12cbab1
+--- /dev/null
++++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
+@@ -0,0 +1,397 @@
++//
++//  KeywayHomeViewController.swift
++//  Keyway
++//
++//  Hosts KeywayHomeView and routes its actions to AppManager / ToastView.
++//
++
++#if !os(tvOS)
++
++import UIKit
++import SwiftUI
++import UniformTypeIdentifiers
++import CoreData
++
++final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate, UINavigationControllerDelegate
++{
++    let model = KeywayHomeModel()
++
++    private var hostingController: UIHostingController<KeywayHomeView>?
++    private var feedsController: KeywayFeedsViewController?
++
++    override func viewDidLoad()
++    {
++        super.viewDidLoad()
++
++        self.view.backgroundColor = .black
++        self.navigationItem.title = "Keyway"
++
++        self.model.onAdd = { [weak self] in self?.presentDocumentPicker() }
++        self.model.onSettings = { [weak self] in self?.openSettings() }
++        self.model.onFeeds = { [weak self] in self?.openFeeds() }
++        self.model.onAppIDs = { [weak self] in self?.openAppIDs() }
++        self.model.onBypass = { [weak self] in self?.showBypassPlaceholder() }
++        self.model.onRefreshAll = { [weak self] in self?.refreshAll() }
++        self.model.onRefreshApp = { [weak self] id in self?.refreshApp(id) }
++        self.model.onActivate = { [weak self] id in self?.activateApp(id) }
++        self.model.onDeactivate = { [weak self] id in self?.deactivateApp(id) }
++        self.model.onRemove = { [weak self] id in self?.removeApp(id) }
++
++        self.model.reload()
++
++        let host = UIHostingController(rootView: KeywayHomeView(model: self.model))
++        host.view.backgroundColor = .clear
++        host.view.translatesAutoresizingMaskIntoConstraints = false
++
++        self.addChild(host)
++        self.view.addSubview(host.view)
++        NSLayoutConstraint.activate([
++            host.view.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
++            host.view.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
++            host.view.topAnchor.constraint(equalTo: self.view.topAnchor),
++            host.view.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
++        ])
++        host.didMove(toParent: self)
++
++        self.hostingController = host
++    }
++
++    override func viewWillAppear(_ animated: Bool)
++    {
++        super.viewWillAppear(animated)
++
++        self.navigationController?.delegate = self
++        self.navigationController?.setNavigationBarHidden(true, animated: animated)
++        self.model.reload()
++    }
++
++    override func viewDidAppear(_ animated: Bool)
++    {
++        super.viewDidAppear(animated)
++        self.tabBarController?.tabBar.isHidden = true
++    }
++
++    func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool)
++    {
++        let hidesBar = (viewController === self) || (viewController is KeywayFeedsViewController)
++        navigationController.setNavigationBarHidden(hidesBar, animated: animated)
++    }
++
++    // MARK: - Alerts / toasts
++
++    private func showError(_ error: Error)
++    {
++        guard !(error is CancellationError) else { return }
++        ToastView(error: error, opensLog: true).show(in: self)
++    }
++
++    private func installedApp(for id: String) -> InstalledApp?
++    {
++        let predicate = NSPredicate(format: "%K == %@", #keyPath(InstalledApp.bundleIdentifier), id)
++        return InstalledApp.first(satisfying: predicate, in: DatabaseManager.shared.viewContext)
++    }
++
++    // MARK: - + ADD
++
++    private func presentDocumentPicker()
++    {
++        guard !self.model.isInstalling else { return }
++
++        let supportedTypes = UTType.types(tag: "ipa", tagClass: .filenameExtension, conformingTo: nil)
++        let picker = UIDocumentPickerViewController(forOpeningContentTypes: supportedTypes, asCopy: true)
++        picker.delegate = self
++        self.present(picker, animated: true)
++    }
++
++    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL])
++    {
++        guard let url = urls.first else { return }
++
++        self.model.isInstalling = true
++        _ = AppManager.shared.install(.url(url), presentingViewController: self) { [weak self] result in
++            DispatchQueue.main.async {
++                guard let self else { return }
++                self.model.isInstalling = false
++                if case .failure(let error) = result {
++                    self.showError(error)
++                }
++                self.model.reload()
++            }
++        }
++    }
++
++    // MARK: - Refresh
++
++    private func refreshAll()
++    {
++        guard !self.model.isRefreshing else { return }
++
++        let apps = InstalledApp.fetchAppsForRefreshingAll(in: DatabaseManager.shared.viewContext)
++        guard !apps.isEmpty else {
++            ToastView(error: OperationError.noInstalledApps).show(in: self)
++            return
++        }
++
++        self.model.isRefreshing = true
++        let group = AppManager.shared.refresh(apps, presentingViewController: self)
++        group.completionHandler = { [weak self] results in
++            DispatchQueue.main.async {
++                guard let self else { return }
++                self.model.isRefreshing = false
++                self.showRefreshFailures(results)
++                self.model.reload()
++            }
++        }
++    }
++
++    private func refreshApp(_ id: String)
++    {
++        guard let app = self.installedApp(for: id) else { return }
++
++        self.model.markBusy(id, true)
++        let group = AppManager.shared.refresh([app], presentingViewController: self)
++        group.completionHandler = { [weak self] results in
++            DispatchQueue.main.async {
++                guard let self else { return }
++                self.model.markBusy(id, false)
++                if let result = results[id] ?? results.values.first, case .failure(let error) = result {
++                    self.showError(error)
++                }
++                self.model.reload()
++            }
++        }
++    }
++
++    private func showRefreshFailures(_ results: [String: Result<InstalledApp, Error>])
++    {
++        let failures = results.compactMapValues { result -> Error? in
++            switch result {
++            case .failure(let error) where !(error is CancellationError): return error
++            default: return nil
++            }
++        }
++        guard let first = failures.first else { return }
++
++        if failures.count == 1, results.count == 1 {
++            self.showError(first.value)
++            return
++        }
++
++        let text: String
++        if failures.count == 1 {
++            text = NSLocalizedString("Failed to refresh 1 app.", comment: "")
++        } else {
++            text = String(format: NSLocalizedString("Failed to refresh %@ apps.", comment: ""), NSNumber(value: failures.count))
++        }
++        let error = first.value as NSError
++        let detail = error.localizedFailure ?? error.localizedFailureReason ?? error.localizedDescription
++        let toast = ToastView(text: text, detailText: detail, opensLog: true)
++        toast.preferredDuration = 4.0
++        toast.show(in: self)
++    }
++
++    // MARK: - Activate / deactivate / remove
++
++    private func activateApp(_ id: String)
++    {
++        guard let app = self.installedApp(for: id), !app.isActive else { return }
++        self.model.markBusy(id, true)
++        self.activate(app)
++    }
++
++    private func activate(_ app: InstalledApp)
++    {
++        let id = app.bundleIdentifier
++
++        func finish(_ result: Result<InstalledApp, Error>) {
++            DispatchQueue.main.async { [weak self] in
++                guard let self else { return }
++                self.model.markBusy(id, false)
++                switch result {
++                case .success(let activated):
++                    activated.isActive = true
++                    try? activated.managedObjectContext?.save()
++                case .failure(let error):
++                    self.showError(error)
++                }
++                self.model.reload()
++            }
++        }
++
++        if !UserDefaults.standard.isAppLimitDisabled, UserDefaults.standard.activeAppsLimit != nil {
++            self.promptToDeactivateIfNeeded(for: app) { [weak self] result in
++                guard let self else { return }
++                switch result {
++                case .failure(let error):
++                    finish(.failure(error))
++                case .success:
++                    AppManager.shared.activate(app, presentingViewController: self, completionHandler: finish)
++                }
++            }
++        } else {
++            AppManager.shared.activate(app, presentingViewController: self, completionHandler: finish)
++        }
++    }
++
++    private func promptToDeactivateIfNeeded(for installedApp: InstalledApp, completion: @escaping (Result<Void, Error>) -> Void)
++    {
++        guard let candidates = AppManager.shared.appsToDeactivate(for: installedApp) else {
++            completion(.success(()))
++            return
++        }
++
++        let alert = UIAlertController(
++            title: NSLocalizedString("App Limit Reached", comment: ""),
++            message: NSLocalizedString("Non-developer Apple IDs are limited to 3 active apps. Choose an app to deactivate first.", comment: ""),
++            preferredStyle: .alert
++        )
++        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel) { _ in
++            completion(.failure(OperationError.cancelled))
++        })
++        for candidate in candidates {
++            alert.addAction(UIAlertAction(title: candidate.name, style: .default) { [weak self] _ in
++                guard let self else { return }
++                AppManager.shared.deactivate(candidate, presentingViewController: self) { result in
++                    switch result {
++                    case .failure(let error):
++                        completion(.failure(error))
++                    case .success:
++                        self.promptToDeactivateIfNeeded(for: installedApp, completion: completion)
++                    }
++                }
++            })
++        }
++        self.present(alert, animated: true)
++    }
++
++    private func deactivateApp(_ id: String)
++    {
++        guard let app = self.installedApp(for: id), app.isActive else { return }
++
++        self.model.markBusy(id, true)
++        AppManager.shared.deactivate(app, presentingViewController: self) { [weak self] result in
++            DispatchQueue.main.async {
++                guard let self else { return }
++                self.model.markBusy(id, false)
++                switch result {
++                case .success(let deactivated):
++                    deactivated.isActive = false
++                    try? deactivated.managedObjectContext?.save()
++                case .failure(let error):
++                    self.showError(error)
++                }
++                self.model.reload()
++            }
++        }
++    }
++
++    private func removeApp(_ id: String)
++    {
++        guard let app = self.installedApp(for: id) else { return }
++        let isActive = app.isActive
++        let name = app.name
++
++        let title = isActive ? String(format: NSLocalizedString("Remove “%@”?", comment: ""), name)
++                             : String(format: NSLocalizedString("Delete “%@”?", comment: ""), name)
++        let message = isActive
++            ? NSLocalizedString("This removes the app from your device.", comment: "")
++            : NSLocalizedString("This deletes the files kept for this inactive app.", comment: "")
++        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
++        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
++        alert.addAction(UIAlertAction(title: isActive ? NSLocalizedString("Remove", comment: "") : NSLocalizedString("Delete", comment: ""), style: .destructive) { [weak self] _ in
++            guard let self else { return }
++            self.model.markBusy(id, true)
++
++            func finish(_ result: Result<Void, Error>) {
++                DispatchQueue.main.async {
++                    guard let self else { return }
++                    self.model.markBusy(id, false)
++                    if case .failure(let error) = result { self.showError(error) }
++                    self.model.reload()
++                }
++            }
++
++            if isActive {
++                AppManager.shared.deleteApp(app, presentingViewController: self) { result in
++                    switch result {
++                    case .success: finish(.success(()))
++                    case .failure(let error): finish(.failure(error))
++                    }
++                }
++            } else {
++                AppManager.shared.removeDeactivatedApp(app) { result in
++                    switch result {
++                    case .success: finish(.success(()))
++                    case .failure(let error): finish(.failure(error))
++                    }
++                }
++            }
++        })
++        self.present(alert, animated: true)
++    }
++
++    // MARK: - Navigation
++
++    private func openSettings()
++    {
++        let storyboard = UIStoryboard(name: "Settings", bundle: nil)
++        guard let nav = storyboard.instantiateInitialViewController() as? UINavigationController,
++              let settings = nav.viewControllers.first else { return }
++
++        self.navigationController?.pushViewController(settings, animated: true)
++    }
++
++    private func openFeeds()
++    {
++        if self.feedsController == nil {
++            guard let tab = self.tabBarController as? TabBarController,
++                  let navs = tab.viewControllers as? [UINavigationController],
++                  navs.count >= 3 else { return }
++
++            let newsNav = navs[0]
++            let sourcesNav = navs[1]
++            let browseNav = navs[2]
++
++            for nav in [newsNav, sourcesNav, browseNav] {
++                if nav.parent != nil {
++                    nav.willMove(toParent: nil)
++                    nav.view.removeFromSuperview()
++                    nav.removeFromParent()
++                }
++            }
++
++            self.feedsController = KeywayFeedsViewController(browseNav: browseNav, newsNav: newsNav, sourcesNav: sourcesNav)
++        }
++
++        guard let feeds = self.feedsController else { return }
++        self.navigationController?.pushViewController(feeds, animated: true)
++    }
++
++    private func openAppIDs()
++    {
++        Task { @MainActor in
++            let team = try? await AuthManager.shared.getAuthenticatedTeam()
++
++            let storyboard = UIStoryboard(name: "Main", bundle: nil)
++            guard let appIDs = storyboard.instantiateViewController(withIdentifier: "keywayAppIDs") as? AppIDsViewController else { return }
++
++            appIDs.activeTeam = team
++            let nav = UINavigationController(rootViewController: appIDs)
++            nav.modalPresentationStyle = .fullScreen
++            self.present(nav, animated: true)
++        }
++    }
++
++    private func showBypassPlaceholder()
++    {
++        let alert = UIAlertController(
++            title: NSLocalizedString("Bypass 3 App Limit", comment: ""),
++            message: NSLocalizedString("lara-f2 bypass lands in a later Keyway build. For now, deactivate an app or enable Disable App Limit in Settings.", comment: ""),
++            preferredStyle: .alert
++        )
++        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
++        self.present(alert, animated: true)
++    }
++}
++
++#endif
+diff --git a/SideStore/Views/Keyway/KeywayIntegration.swift b/SideStore/Views/Keyway/KeywayIntegration.swift
+new file mode 100644
+index 0000000..13f7478
+--- /dev/null
++++ b/SideStore/Views/Keyway/KeywayIntegration.swift
+@@ -0,0 +1,31 @@
++//
++//  KeywayIntegration.swift
++//  Keyway
++//
++//  Drops the stock My Apps screen and the system tab bar in favour of the Keyway home.
++//
++
++#if !os(tvOS)
++
++import UIKit
++
++@MainActor
++enum KeywayIntegration
++{
++    static func install(in tabBarController: TabBarController)
++    {
++        guard let navs = tabBarController.viewControllers as? [UINavigationController], navs.count >= 5 else { return }
++
++        let myAppsNav = navs[3]
++        guard !(myAppsNav.viewControllers.first is KeywayHomeViewController) else { return }
++
++        let home = KeywayHomeViewController()
++        myAppsNav.setViewControllers([home], animated: false)
++
++        tabBarController.selectedIndex = 3
++        tabBarController.tabBar.isHidden = true
++        tabBarController.tabBar.isUserInteractionEnabled = false
++    }
++}
++
++#endif

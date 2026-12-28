@@ -6,6 +6,7 @@ on:
       - '.github/workflows/bench-keyway.yml'
       - 'patches/keyway-brand.patch'
       - 'patches/keyway-theme.patch'
+      - 'patches/keyway-home.patch'
       - 'patches/auth-failover-sidesign.patch'
       - 'patches/auth-failover-sidestore.patch'
   workflow_dispatch:
@@ -62,6 +63,11 @@ jobs:
           git -C ss apply -v "$GITHUB_WORKSPACE/patches/keyway-theme.patch"
           git -C ss diff --stat
 
+      - name: Apply Keyway home patch (Sideloaded Apps screen)
+        run: |
+          git -C ss apply -v "$GITHUB_WORKSPACE/patches/keyway-home.patch"
+          git -C ss diff --stat
+
       - name: SideSign tests
         run: |
           set -o pipefail
@@ -91,7 +97,7 @@ jobs:
           assert info.get('CFBundleDisplayName') == 'Keyway', info.get('CFBundleDisplayName')
           assert info.get('CFBundleIdentifier') == 'com.SideStore.SideStore'
           app = z.read('Payload/SideStore.app/SideStore')
-          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover'):
+          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Sideloaded Apps', b'Keyway Red'):
               assert app.count(marker) >= 1, marker
           icon = z.read('Payload/SideStore.app/AppIcon60x60@2x.png')
           open('/tmp/icon60.png', 'wb').write(icon)
@@ -99,15 +105,15 @@ jobs:
           print('sign-in + failover markers OK')
           PY
           echo "AppIcon60x60@2x sha256=$(shasum -a 256 /tmp/icon60.png | awk '{print $1}')" | tee -a "$GITHUB_STEP_SUMMARY"
-          cp ss/SideStore.ipa Keyway-0.7.0-dark.ipa
-          sha256sum Keyway-0.7.0-dark.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp ss/SideStore.ipa Keyway-0.7.0-home.ipa
+          sha256sum Keyway-0.7.0-home.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
           name: Keyway-ipa
           path: |
-            Keyway-0.7.0-dark.ipa
+            Keyway-0.7.0-home.ipa
             Keyway.ipa.sha256
           if-no-files-found: error
 
@@ -161,6 +167,11 @@ jobs:
       - name: Apply Keyway theme patch (OLED black + red)
         run: |
           git -C sidestore apply -v "$GITHUB_WORKSPACE/patches/keyway-theme.patch"
+          git -C sidestore diff --stat
+
+      - name: Apply Keyway home patch (Sideloaded Apps screen)
+        run: |
+          git -C sidestore apply -v "$GITHUB_WORKSPACE/patches/keyway-home.patch"
           git -C sidestore diff --stat
 
       - name: Build SideStore archive
@@ -217,7 +228,7 @@ jobs:
           assert z.testzip() is None, 'zip crc failure'
           fw = 'Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/'
           dylib = z.read(fw + 'SideStore')
-          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover'):
+          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Sideloaded Apps', b'Keyway Red'):
               assert dylib.count(marker) >= 1, f'missing marker {marker!r}'
           info = plistlib.loads(z.read('Payload/LiveContainer.app/Info.plist'))
           ss_info = plistlib.loads(z.read(fw + 'Info.plist'))
@@ -227,15 +238,15 @@ jobs:
           print('SideStore dylib sha256:', hashlib.sha256(dylib).hexdigest())
           print('markers OK')
           PY
-          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-dark.ipa
-          sha256sum LiveContainer+Keyway-0.7.0-dark.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-home.ipa
+          sha256sum LiveContainer+Keyway-0.7.0-home.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload combined IPA
         uses: actions/upload-artifact@v7
         with:
           name: LiveContainer-Keyway-ipa
           path: |
-            LiveContainer+Keyway-0.7.0-dark.ipa
+            LiveContainer+Keyway-0.7.0-home.ipa
             LiveContainer+Keyway.ipa.sha256
           if-no-files-found: error
 
