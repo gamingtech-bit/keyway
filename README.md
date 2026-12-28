@@ -4,7 +4,7 @@
 
 <h1 align="center">Keyway</h1>
 
-<p align="center">A sideloading store for iOS, forked from SideStore. Black field, red mark, one lock.<br>
+<p align="center">A sideloading store for iOS, forked and modified from SideStore. Black field, red mark, one lock.<br>
 Built to get past Apple's December 2026 GrandSlam changes and then to look like our own.</p>
 
 ---
