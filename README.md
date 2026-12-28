@@ -21,8 +21,8 @@ Early. Auth is fixed, the Keyway identity (name + icon) is in, the restyle is in
 | OLED black / red theme | Done |
 | New Sideloaded Apps home (Active / Inactive, glass expand, black cards + red outline, swipeable pages) | Done |
 | Slide-out Browse / News, App IDs tab, updates pill, Refresh All | Done |
-| `lara-f2` 3-app-limit bypass page | v1 in Alpha 2 — guided flow + Open lara-f2 + Disable App Limit toggle |
-| GitHub Releases | Alpha 3 out — [v0.7.0-alpha.3](https://github.com/gamingtech-bit/keyway/releases/tag/v0.7.0-alpha.3) |
+| `lara-f2` 3-app-limit bypass | Alpha 4 — ANE F2 exploit runs in-process inside Keyway, escapes sandbox, clears Apple's per-app free-profile flag on every sideloaded bundle |
+| GitHub Releases | Alpha 4 out — [v0.7.0-alpha.4](https://github.com/gamingtech-bit/keyway/releases/tag/v0.7.0-alpha.4) |
 
 ## What was broken, and what this fixes
 
@@ -34,10 +34,12 @@ Apple refuses about half of all newly provisioned anisette identities (worse sin
 
 ## Install
 
-Grab a build from [Releases](https://github.com/gamingtech-bit/keyway/releases) (Alpha 3: `v0.7.0-alpha.3`) and sign it with [iLoader](https://iloader.app/) 2.4.8+ using your own Apple ID. Builds are fake-signed; iLoader re-signs them on install.
+Grab a build from [Releases](https://github.com/gamingtech-bit/keyway/releases) (Alpha 4: `v0.7.0-alpha.4`) and sign it with [iLoader](https://iloader.app/) 2.4.8+ using your own Apple ID. Builds are fake-signed; iLoader re-signs them on install.
 
 - **Standalone:** `Keyway-*.ipa`
 - **Inside LiveContainer:** `LiveContainer+Keyway-*.ipa` — LiveContainer 3.8.18 with Keyway embedded as its SideStore. Install the combined IPA; open SideStore from inside LiveContainer.
+
+To update the combined build, install the new `LiveContainer+Keyway-*.ipa` over the existing app with iLoader — your LiveContainer apps and data stay in place. Don't Refresh/Delete the LiveContainer row inside Keyway; it's the host, not a SideStore-managed app.
 
 Under the hood the bundle identifier stays `com.SideStore.SideStore`, so App Groups, iLoader signing and LiveContainer's SideStore integration keep working.
 
@@ -50,6 +52,9 @@ patches/
   auth-failover-sidesign.patch     SideSign: GrandSlam client headers, -29004 identity failover
   auth-failover-sidestore.patch    SideStore: fresh-identity retry hookup, server/client selection
   keyway-brand.patch               Keyway display name + AppIcon set (ward-W, all sizes)
+  keyway-theme.patch               OLED black + red restyle, glass controls, tab tweaks
+  keyway-home.patch                Sideloaded Apps home, App IDs page, feeds sheet, credits
+  keyway-bypass.patch              in-process lara-f2 ANE F2 exploit, 3-app bypass, refresh self-heal
   sidesign-grandslam-20970.patch   earlier standalone -20970-only SideSign patch (superseded by auth-failover)
 .github/workflows/
   bench-keyway.yml                 Keyway standalone + LiveContainer+Keyway builds
@@ -67,6 +72,6 @@ Builds run on GitHub-hosted `xcode-27` runners with Xcode 27.2. Workflows clone 
 - [LiveContainer](https://github.com/LiveContainer/LiveContainer) — AGPL-3.0. Combined build uses the official `build_github.sh` packaging flow.
 - Auth failover logic ported from [BariStore](https://github.com/barismd/BariStore) (MIT) via [itzzArshad/livecontainer-sidestore-fix](https://github.com/itzzArshad/livecontainer-sidestore-fix) (MIT).
 - GrandSlam findings cross-checked against `nab138/isideload`, `SideStore/SideSign#13/#14/#15`, and `second-light/Sidelight`.
-- 3-app bypass flow guided by [lara-f2](https://github.com/Ping-2o/lara-f2) (ANE F2 kernel R/W toolbox).
+- 3-app bypass and in-process ANE F2 exploit engine vendored from [lara-f2](https://github.com/Ping-2o/lara-f2) (GPL-3.0 / AGPL-3.0 components; notices under `VendorLicenses/lara-f2`, including Terminus, XPF, libgrabkernel2 and ChOma).
 
 Keyway itself is AGPL-3.0 (see `LICENSE`). Private use is free; if you ship modified builds, ship the source too.
