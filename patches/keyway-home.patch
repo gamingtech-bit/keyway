@@ -590,10 +590,10 @@ index 0000000..18bcd86
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeModel.swift b/SideStore/Views/Keyway/KeywayHomeModel.swift
 new file mode 100644
-index 0000000..ff88842
+index 0000000..4220532
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeModel.swift
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,241 @@
 +//
 +//  KeywayHomeModel.swift
 +//  Keyway
@@ -647,10 +647,16 @@ index 0000000..ff88842
 +    @Published var isRefreshing = false
 +    @Published var isInstalling = false
 +    @Published var busyIDs: Set<String> = []
++    @Published var installProgress: Double?
++    @Published var installName: String?
++
++    /// True when Keyway is the copy embedded in LiveContainer (escape button shows).
++    let showsLiveContainerExit: Bool = KeywayLiveContainer.isEmbedded
 +
 +    // Host actions, wired up by KeywayHomeViewController.
 +    var onAdd: () -> Void = {}
 +    var onSettings: () -> Void = {}
++    var onExitToLiveContainer: () -> Void = {}
 +    var onFeeds: () -> Void = {}
 +    var onAppIDs: () -> Void = {}
 +    var onBypass: () -> Void = {}
@@ -831,10 +837,10 @@ index 0000000..ff88842
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
 new file mode 100644
-index 0000000..2d600c9
+index 0000000..278f4a9
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
-@@ -0,0 +1,553 @@
+@@ -0,0 +1,599 @@
 +//
 +//  KeywayHomeView.swift
 +//  Keyway
@@ -902,6 +908,14 @@ index 0000000..2d600c9
 +                refreshRow
 +                    .padding(.top, 14)
 +
++                if let progress = model.installProgress
++                {
++                    installProgressBar(progress)
++                        .padding(.horizontal, 16)
++                        .padding(.top, 12)
++                        .transition(.opacity.combined(with: .move(edge: .top)))
++                }
++
 +                ScrollView(showsIndicators: false)
 +                {
 +                    columns
@@ -958,17 +972,80 @@ index 0000000..2d600c9
 +
 +            Spacer()
 +
-+            SwiftUI.Button(action: { model.onSettings() })
++            HStack(spacing: 8)
 +            {
-+                Image(systemName: "gearshape.fill")
-+                    .font(.system(size: 17, weight: .semibold))
-+                    .foregroundColor(.white)
-+                    .frame(width: 44, height: 44)
-+                    .keywayGlass(in: Circle(), interactive: true)
++                if model.showsLiveContainerExit
++                {
++                    SwiftUI.Button(action: { model.onExitToLiveContainer() })
++                    {
++                        Image(systemName: "escape")
++                            .font(.system(size: 16, weight: .bold))
++                            .foregroundColor(.white)
++                            .frame(width: 44, height: 44)
++                            .keywayGlass(in: Circle(), tint: keywayRed.opacity(0.35), interactive: true)
++                    }
++                    .buttonStyle(.plain)
++                    .accessibilityLabel("Back to LiveContainer")
++                }
++
++                SwiftUI.Button(action: { model.onSettings() })
++                {
++                    Image(systemName: "gearshape.fill")
++                        .font(.system(size: 17, weight: .semibold))
++                        .foregroundColor(.white)
++                        .frame(width: 44, height: 44)
++                        .keywayGlass(in: Circle(), interactive: true)
++                }
++                .buttonStyle(.plain)
++                .accessibilityLabel("Settings")
 +            }
-+            .buttonStyle(.plain)
-+            .accessibilityLabel("Settings")
 +        }
++    }
++
++    private func installProgressBar(_ progress: Double) -> some View
++    {
++        let clamped = max(0.0, min(1.0, progress))
++        let label = model.installName.map { "Installing \($0)" } ?? "Installing"
++        return VStack(alignment: .leading, spacing: 9)
++        {
++            HStack(spacing: 8)
++            {
++                Text(label)
++                    .font(.system(size: 13, weight: .semibold))
++                    .foregroundColor(.white)
++                    .lineLimit(1)
++                    .truncationMode(.middle)
++                Spacer(minLength: 0)
++                Text("\(Int((clamped * 100).rounded()))%")
++                    .font(.system(size: 13, weight: .bold).monospacedDigit())
++                    .foregroundColor(keywayRed)
++            }
++
++            GeometryReader
++            { geo in
++                ZStack(alignment: .leading)
++                {
++                    Capsule()
++                        .fill(Color.white.opacity(0.12))
++                    Capsule()
++                        .fill(
++                            LinearGradient(
++                                colors: [keywayRed, Color(red: 1.0, green: 0.42, blue: 0.32)],
++                                startPoint: .leading,
++                                endPoint: .trailing
++                            )
++                        )
++                        .frame(width: max(10, geo.size.width * CGFloat(clamped)))
++                        .shadow(color: keywayRed.opacity(0.95), radius: 8, x: 0, y: 0)
++                        .shadow(color: keywayRed.opacity(0.55), radius: 16, x: 0, y: 0)
++                }
++            }
++            .frame(height: 10)
++        }
++        .padding(.horizontal, 14)
++        .padding(.vertical, 12)
++        .keywayGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), tint: keywayRed.opacity(0.18))
++        .animation(.easeInOut(duration: 0.2), value: clamped)
 +    }
 +
 +    private var titleRow: some View
@@ -981,33 +1058,8 @@ index 0000000..2d600c9
 +                .lineLimit(1)
 +                .minimumScaleFactor(0.7)
 +
-+            updatesPill
-+
 +            Spacer(minLength: 0)
 +        }
-+    }
-+
-+    private var updatesPill: some View
-+    {
-+        let count = model.updateCount
-+        return HStack(spacing: 4)
-+        {
-+            if count > 0
-+            {
-+                Circle().fill(Color.white).frame(width: 5, height: 5)
-+                Text("\(count) updates")
-+            }
-+            else
-+            {
-+                Text("updates")
-+            }
-+        }
-+        .font(.system(size: 11, weight: .bold))
-+        .foregroundColor(count > 0 ? .white : Color.white.opacity(0.9))
-+        .padding(.horizontal, 10)
-+        .frame(height: 26)
-+        .keywayGlass(in: Capsule(), tint: count > 0 ? keywayRed.opacity(0.7) : keywayRed.opacity(0.3))
-+        .fixedSize()
 +    }
 +
 +    private var refreshRow: some View
@@ -1390,10 +1442,10 @@ index 0000000..2d600c9
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 new file mode 100644
-index 0000000..ba6c96d
+index 0000000..34abf25
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-@@ -0,0 +1,411 @@
+@@ -0,0 +1,443 @@
 +//
 +//  KeywayHomeViewController.swift
 +//  Keyway
@@ -1414,6 +1466,8 @@ index 0000000..ba6c96d
 +
 +    private var hostingController: UIHostingController<KeywayHomeView>?
 +    private var feedsController: KeywayFeedsViewController?
++    private var installProgressTask: Task<Void, Never>?
++    private var observedInstallProgress: Progress?
 +
 +    override func viewDidLoad()
 +    {
@@ -1425,6 +1479,7 @@ index 0000000..ba6c96d
 +
 +        self.model.onAdd = { [weak self] in self?.presentDocumentPicker() }
 +        self.model.onSettings = { [weak self] in self?.openSettings() }
++        self.model.onExitToLiveContainer = { KeywayLiveContainer.returnToLiveContainer() }
 +        self.model.onFeeds = { [weak self] in self?.openFeeds() }
 +        self.model.onAppIDs = { [weak self] in self?.openAppIDs() }
 +        self.model.onBypass = { [weak self] in self?.showBypassPlaceholder() }
@@ -1510,9 +1565,13 @@ index 0000000..ba6c96d
 +        guard let url = urls.first else { return }
 +
 +        self.model.isInstalling = true
-+        _ = AppManager.shared.install(.url(url), presentingViewController: self) { [weak self] result in
++        self.model.installName = url.deletingPathExtension().lastPathComponent
++        self.model.installProgress = 0
++
++        let group = AppManager.shared.install(.url(url), presentingViewController: self) { [weak self] result in
 +            DispatchQueue.main.async {
 +                guard let self else { return }
++                self.finishInstallProgress()
 +                self.model.isInstalling = false
 +                if case .failure(let error) = result {
 +                    self.showError(error)
@@ -1520,6 +1579,31 @@ index 0000000..ba6c96d
 +                self.model.reload()
 +            }
 +        }
++        self.startInstallProgress(for: group.progress)
++    }
++
++    private func startInstallProgress(for progress: Progress)
++    {
++        self.observedInstallProgress = progress
++        self.installProgressTask?.cancel()
++        self.installProgressTask = Task { @MainActor [weak self] in
++            while !Task.isCancelled {
++                guard let self, let progress = self.observedInstallProgress else { return }
++                let value = max(0.0, min(1.0, progress.fractionCompleted))
++                self.model.installProgress = value
++                if value >= 1.0 { break }
++                try? await Task.sleep(nanoseconds: 80_000_000)
++            }
++        }
++    }
++
++    private func finishInstallProgress()
++    {
++        self.installProgressTask?.cancel()
++        self.installProgressTask = nil
++        self.observedInstallProgress = nil
++        self.model.installProgress = nil
++        self.model.installName = nil
 +    }
 +
 +    // MARK: - Refresh
@@ -1807,10 +1891,10 @@ index 0000000..ba6c96d
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayIntegration.swift b/SideStore/Views/Keyway/KeywayIntegration.swift
 new file mode 100644
-index 0000000..13f7478
+index 0000000..bcae66b
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayIntegration.swift
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,58 @@
 +//
 +//  KeywayIntegration.swift
 +//  Keyway
@@ -1821,6 +1905,7 @@ index 0000000..13f7478
 +#if !os(tvOS)
 +
 +import UIKit
++import ObjectiveC
 +
 +@MainActor
 +enum KeywayIntegration
@@ -1838,6 +1923,32 @@ index 0000000..13f7478
 +        tabBarController.selectedIndex = 3
 +        tabBarController.tabBar.isHidden = true
 +        tabBarController.tabBar.isUserInteractionEnabled = false
++    }
++}
++
++/// LiveContainer integration: when Keyway runs embedded inside LiveContainer, offer the same
++/// "escape" affordance the stock My Apps screen gets from LiveContainer's SideStore hooks.
++@MainActor
++enum KeywayLiveContainer
++{
++    static var isEmbedded: Bool
++    {
++        NSClassFromString("LCSharedUtils") != nil
++    }
++
++    @discardableResult
++    static func returnToLiveContainer() -> Bool
++    {
++        guard let cls = NSClassFromString("LCSharedUtils") else { return false }
++
++        let selector = NSSelectorFromString("launchToGuestAppWithClassicMode:")
++        guard let method = class_getClassMethod(cls, selector) else { return false }
++
++        // +[LCSharedUtils launchToGuestAppWithClassicMode:] takes an NSUInteger; call the IMP with the real ABI.
++        typealias LaunchFunction = @convention(c) (AnyObject, Selector, UInt) -> Bool
++        let implementation = method_getImplementation(method)
++        let launch = unsafeBitCast(implementation, to: LaunchFunction.self)
++        return launch(cls as AnyObject, selector, 0)
 +    }
 +}
 +
