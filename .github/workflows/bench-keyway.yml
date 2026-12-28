@@ -108,7 +108,7 @@ jobs:
           names = set(z.namelist())
           bases = {n.rsplit('/', 1)[-1] for n in names}
           for res in ('f2leak_tpl.hwx', 'leak23.hwx', 'f2leak_tpl_h13.hwx', 'leak23_h13.hwx', 'read_template.hwx', 'write_exact6_template.hwx'):
-              assert res in bases, f'missing template {res}'
+              assert f'Payload/SideStore.app/{res}' in names, f'missing template {res}'
           for lib in ('libxpf.dylib', 'libgrabkernel2.dylib'):
               assert f'Payload/SideStore.app/Frameworks/{lib}' in names, f'missing {lib}'
           print('bypass markers + templates + dylibs OK')
@@ -236,6 +236,7 @@ jobs:
           extra = (
               'cp ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/*.dylib ./Payload/LiveContainer.app/Frameworks/\n'
               'ldid -S ./Payload/LiveContainer.app/Frameworks/libxpf.dylib\n'
+              'cp ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/*.hwx ./Payload/LiveContainer.app/\n'
               'ldid -S ./Payload/LiveContainer.app/Frameworks/libgrabkernel2.dylib\n'
           )
           t = t.replace(anchor, anchor + extra, 1)
@@ -260,7 +261,7 @@ jobs:
           names = set(z.namelist())
           bases = {n.rsplit('/', 1)[-1] for n in names}
           for res in ('f2leak_tpl.hwx', 'leak23.hwx', 'read_template.hwx', 'write_exact6_template.hwx'):
-              assert res in bases, f'missing template {res}'
+              assert f'Payload/LiveContainer.app/{res}' in names, f'missing LC template {res}'
           for lib in ('libxpf.dylib', 'libgrabkernel2.dylib'):
               assert f'Payload/LiveContainer.app/Frameworks/{lib}' in names, f'missing LC {lib}'
               assert f'Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/{lib}' in names, f'missing SS {lib}'

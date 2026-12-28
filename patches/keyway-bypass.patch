@@ -101,16 +101,18 @@ index a511c44..a2ee390 100644
  				TARGETED_DEVICE_FAMILY = "1,2,3";
  				TVOS_DEPLOYMENT_TARGET = 15.0;
 diff --git a/Makefile b/Makefile
-index 70d71ab..5cb29de 100755
+index 70d71ab..33555f9 100755
 --- a/Makefile
 +++ b/Makefile
-@@ -250,6 +250,11 @@ clean-build:
+@@ -250,6 +250,13 @@ clean-build:
  	@xcodebuild clean -project AltStore.xcodeproj -scheme SideStore
  
  fakesign-apps:
 +	mkdir -p SideStore.xcarchive/Products/Applications/SideStore.app/Frameworks
 +	cp Vendor/Lara/lib/libxpf.dylib SideStore.xcarchive/Products/Applications/SideStore.app/Frameworks/libxpf.dylib
 +	cp Vendor/Lara/lib/libgrabkernel2.dylib SideStore.xcarchive/Products/Applications/SideStore.app/Frameworks/libgrabkernel2.dylib
++	cp SideStore/Vendor/Lara/kexploit/*.hwx SideStore.xcarchive/Products/Applications/SideStore.app/
++	cp SideStore/Vendor/Lara/kexploit/terminus_templates/*.hwx SideStore.xcarchive/Products/Applications/SideStore.app/
 +	ldid -S SideStore.xcarchive/Products/Applications/SideStore.app/Frameworks/libxpf.dylib
 +	ldid -S SideStore.xcarchive/Products/Applications/SideStore.app/Frameworks/libgrabkernel2.dylib
  	ldid -SAltStore/Resources/ReleaseEntitlements.plist SideStore.xcarchive/Products/Applications/SideStore.app/SideStore
