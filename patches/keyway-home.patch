@@ -513,7 +513,7 @@ index 0000000..c1a5d59
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
 new file mode 100644
-index 0000000..428e9dc
+index 0000000..9e12be7
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
 @@ -0,0 +1,538 @@
@@ -589,7 +589,7 @@ index 0000000..428e9dc
 +    {
 +        HStack
 +        {
-+            Button(action: { model.onAdd() })
++            SwiftUI.Button(action: { model.onAdd() })
 +            {
 +                HStack(spacing: 6)
 +                {
@@ -613,7 +613,7 @@ index 0000000..428e9dc
 +
 +            Spacer()
 +
-+            Button(action: { model.onSettings() })
++            SwiftUI.Button(action: { model.onSettings() })
 +            {
 +                Image(systemName: "gearshape.fill")
 +                    .font(.system(size: 17, weight: .semibold))
@@ -672,7 +672,7 @@ index 0000000..428e9dc
 +        HStack
 +        {
 +            Spacer()
-+            Button(action: { model.onRefreshAll() })
++            SwiftUI.Button(action: { model.onRefreshAll() })
 +            {
 +                HStack(spacing: 8)
 +                {
@@ -760,7 +760,7 @@ index 0000000..428e9dc
 +    private func card(_ item: KeywayHomeModel.AppItem) -> some View
 +    {
 +        let isExpanded = model.expandedID == item.id
-+        return Button(action: {
++        return SwiftUI.Button(action: {
 +            withAnimation(.spring(response: 0.44, dampingFraction: 0.86))
 +            {
 +                model.expandedID = item.id
@@ -879,7 +879,7 @@ index 0000000..428e9dc
 +
 +                    Spacer(minLength: 0)
 +
-+                    Button(action: { closeExpanded() })
++                    SwiftUI.Button(action: { closeExpanded() })
 +                    {
 +                        Image(systemName: "xmark")
 +                            .font(.system(size: 12, weight: .bold))
@@ -913,7 +913,7 @@ index 0000000..428e9dc
 +                            closeExpanded()
 +                        }
 +                    }
-+                    Button(action: {
++                    SwiftUI.Button(action: {
 +                        model.onRemove(item.id)
 +                        closeExpanded()
 +                    })
@@ -980,7 +980,7 @@ index 0000000..428e9dc
 +
 +    private func detailAction(_ title: String, systemImage: String, primary: Bool = false, action: @escaping () -> Void) -> some View
 +    {
-+        Button(action: action)
++        SwiftUI.Button(action: action)
 +        {
 +            HStack(spacing: 6)
 +            {
@@ -1002,7 +1002,7 @@ index 0000000..428e9dc
 +    {
 +        HStack(spacing: 10)
 +        {
-+            Button(action: { model.onFeeds() })
++            SwiftUI.Button(action: { model.onFeeds() })
 +            {
 +                Image(systemName: "line.3.horizontal")
 +                    .font(.system(size: 19, weight: .bold))
@@ -1024,7 +1024,7 @@ index 0000000..428e9dc
 +                    .background(Capsule().fill(keywayRed.opacity(0.28)))
 +                    .overlay(Capsule().stroke(keywayRed.opacity(0.75), lineWidth: 1))
 +
-+                Button(action: { model.onAppIDs() })
++                SwiftUI.Button(action: { model.onAppIDs() })
 +                {
 +                    Text("App IDs")
 +                        .font(.system(size: 12, weight: .semibold))
@@ -1034,7 +1034,7 @@ index 0000000..428e9dc
 +                }
 +                .buttonStyle(.plain)
 +
-+                Button(action: { model.onBypass() })
++                SwiftUI.Button(action: { model.onBypass() })
 +                {
 +                    Text("bypass 3 app limit")
 +                        .font(.system(size: 11, weight: .semibold))
@@ -1057,10 +1057,10 @@ index 0000000..428e9dc
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 new file mode 100644
-index 0000000..12cbab1
+index 0000000..e811d8c
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,396 @@
 +//
 +//  KeywayHomeViewController.swift
 +//  Keyway
@@ -1367,7 +1367,6 @@ index 0000000..12cbab1
 +
 +            func finish(_ result: Result<Void, Error>) {
 +                DispatchQueue.main.async {
-+                    guard let self else { return }
 +                    self.model.markBusy(id, false)
 +                    if case .failure(let error) = result { self.showError(error) }
 +                    self.model.reload()
