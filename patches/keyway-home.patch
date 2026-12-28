@@ -590,10 +590,10 @@ index 0000000..18bcd86
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeModel.swift b/SideStore/Views/Keyway/KeywayHomeModel.swift
 new file mode 100644
-index 0000000..b8556e5
+index 0000000..92a00ce
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeModel.swift
-@@ -0,0 +1,308 @@
+@@ -0,0 +1,311 @@
 +//
 +//  KeywayHomeModel.swift
 +//  Keyway
@@ -676,6 +676,9 @@ index 0000000..b8556e5
 +
 +    /// True when Keyway is the copy embedded in LiveContainer (escape button shows).
 +    let showsLiveContainerExit: Bool = KeywayLiveContainer.isEmbedded
++
++    /// True on notched iPhones: draw a faux island pill so screenshots carry the glowing mark too.
++    let showsFauxIsland: Bool = !KeywayDevice.hasDynamicIsland
 +
 +    // Host actions, wired up by KeywayHomeViewController.
 +    var onAdd: () -> Void = {}
@@ -904,10 +907,10 @@ index 0000000..b8556e5
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
 new file mode 100644
-index 0000000..d6aee56
+index 0000000..72676c7
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
-@@ -0,0 +1,802 @@
+@@ -0,0 +1,833 @@
 +//
 +//  KeywayHomeView.swift
 +//  Keyway
@@ -994,6 +997,16 @@ index 0000000..d6aee56
 +            if let expanded = expandedItem
 +            {
 +                expandedOverlay(expanded)
++            }
++
++            if model.showsFauxIsland
++            {
++                KeywayFauxIsland()
++                    .padding(.top, 11)
++                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
++                    .ignoresSafeArea(edges: .top)
++                    .allowsHitTesting(false)
++                    .zIndex(20)
 +            }
 +        }
 +        .preferredColorScheme(.dark)
@@ -1709,6 +1722,27 @@ index 0000000..d6aee56
 +    }
 +}
 +
++/// Faux Dynamic Island pill for notched iPhones — sits inside the notch area on device,
++/// so it reads as an island pill with the glowing mark in screenshots.
++struct KeywayFauxIsland: View
++{
++    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
++
++    var body: some View
++    {
++        ZStack
++        {
++            Capsule().fill(Color.black)
++            KeywayGlowMark()
++                .frame(width: 22, height: 22)
++        }
++        .frame(width: 128, height: 37)
++        .clipShape(Capsule())
++        .overlay(Capsule().stroke(keywayRed.opacity(0.45), lineWidth: 1))
++        .shadow(color: keywayRed.opacity(0.45), radius: 8, x: 0, y: 0)
++    }
++}
++
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 new file mode 100644
@@ -2131,10 +2165,10 @@ index 0000000..dc00e6c
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayIntegration.swift b/SideStore/Views/Keyway/KeywayIntegration.swift
 new file mode 100644
-index 0000000..bcae66b
+index 0000000..4534b7e
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayIntegration.swift
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,74 @@
 +//
 +//  KeywayIntegration.swift
 +//  Keyway
@@ -2163,6 +2197,22 @@ index 0000000..bcae66b
 +        tabBarController.selectedIndex = 3
 +        tabBarController.tabBar.isHidden = true
 +        tabBarController.tabBar.isUserInteractionEnabled = false
++    }
++}
++
++/// Device traits used by the home screen.
++@MainActor
++enum KeywayDevice
++{
++    /// Dynamic Island iPhones report a 59pt+ top safe-area inset; notched iPhones sit at 44–50pt.
++    static var hasDynamicIsland: Bool
++    {
++        let inset = UIApplication.shared.connectedScenes
++            .compactMap { $0 as? UIWindowScene }
++            .flatMap { $0.windows }
++            .map { $0.safeAreaInsets.top }
++            .max() ?? 0
++        return inset >= 55
 +    }
 +}
 +

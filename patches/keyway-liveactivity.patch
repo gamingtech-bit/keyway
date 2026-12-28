@@ -26,10 +26,10 @@ index 7b24ea7..5fa3dee 100644
  }
 diff --git a/AltWidget/Keyway/KeywayLiveActivityWidget.swift b/AltWidget/Keyway/KeywayLiveActivityWidget.swift
 new file mode 100644
-index 0000000..ce72f4e
+index 0000000..39ac45d
 --- /dev/null
 +++ b/AltWidget/Keyway/KeywayLiveActivityWidget.swift
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,61 @@
 +//
 +//  KeywayLiveActivityWidget.swift
 +//  AltWidgetExtension
@@ -88,55 +88,6 @@ index 0000000..ce72f4e
 +                    .frame(width: 22, height: 22)
 +            }
 +        }
-+    }
-+}
-+
-+/// Ward-W with keyhole slot, glowing red on black.
-+@available(iOS 16.1, *)
-+struct KeywayGlowMark: View
-+{
-+    private let red = Color(red: 1.0, green: 0.169, blue: 0.169)
-+
-+    var body: some View
-+    {
-+        ZStack
-+        {
-+            Color.black
-+
-+            Canvas
-+            { context, size in
-+                let k = min(size.width, size.height) / 1024.0
-+                func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint
-+                {
-+                    CGPoint(x: x * k, y: y * k)
-+                }
-+
-+                var wPath = Path()
-+                wPath.move(to: pt(206, 310))
-+                wPath.addLine(to: pt(392, 742))
-+                wPath.addLine(to: pt(512, 438))
-+                wPath.addLine(to: pt(632, 742))
-+                wPath.addLine(to: pt(818, 310))
-+                context.stroke(
-+                    wPath,
-+                    with: .color(red),
-+                    style: StrokeStyle(lineWidth: 116 * k, lineCap: .round, lineJoin: .round)
-+                )
-+
-+                var keyhole = Path()
-+                keyhole.addEllipse(in: CGRect(x: (512 - 76) * k, y: (356 - 76) * k, width: 152 * k, height: 152 * k))
-+                keyhole.move(to: pt(482, 392))
-+                keyhole.addLine(to: pt(542, 392))
-+                keyhole.addLine(to: pt(558, 650))
-+                keyhole.addLine(to: pt(466, 650))
-+                keyhole.closeSubpath()
-+                context.fill(keyhole, with: .color(.black))
-+            }
-+            .shadow(color: red.opacity(0.95), radius: 6)
-+            .shadow(color: red.opacity(0.55), radius: 14)
-+            .padding(4)
-+        }
-+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
 +    }
 +}
 +#endif
@@ -208,23 +159,85 @@ index 0000000..4684a6f
 +    }
 +}
 +#endif
+diff --git a/Shared/KeywayGlowMark.swift b/Shared/KeywayGlowMark.swift
+new file mode 100644
+index 0000000..a661ae9
+--- /dev/null
++++ b/Shared/KeywayGlowMark.swift
+@@ -0,0 +1,56 @@
++//
++//  KeywayGlowMark.swift
++//  Keyway
++//
++//  Glowing red ward-W mark with keyhole slot, used by the Dynamic Island Live Activity
++//  and by the notched-device faux island overlay.
++//
++
++import SwiftUI
++
++struct KeywayGlowMark: View
++{
++    private let red = Color(red: 1.0, green: 0.169, blue: 0.169)
++
++    var body: some View
++    {
++        ZStack
++        {
++            Color.black
++
++            Canvas
++            { context, size in
++                let k = min(size.width, size.height) / 1024.0
++                func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint
++                {
++                    CGPoint(x: x * k, y: y * k)
++                }
++
++                var wPath = Path()
++                wPath.move(to: pt(206, 310))
++                wPath.addLine(to: pt(392, 742))
++                wPath.addLine(to: pt(512, 438))
++                wPath.addLine(to: pt(632, 742))
++                wPath.addLine(to: pt(818, 310))
++                context.stroke(
++                    wPath,
++                    with: .color(red),
++                    style: StrokeStyle(lineWidth: 116 * k, lineCap: .round, lineJoin: .round)
++                )
++
++                var keyhole = Path()
++                keyhole.addEllipse(in: CGRect(x: (512 - 76) * k, y: (356 - 76) * k, width: 152 * k, height: 152 * k))
++                keyhole.move(to: pt(482, 392))
++                keyhole.addLine(to: pt(542, 392))
++                keyhole.addLine(to: pt(558, 650))
++                keyhole.addLine(to: pt(466, 650))
++                keyhole.closeSubpath()
++                context.fill(keyhole, with: .color(.black))
++            }
++            .shadow(color: red.opacity(0.95), radius: 6)
++            .shadow(color: red.opacity(0.55), radius: 14)
++            .padding(4)
++        }
++        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
++    }
++}
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-index 34abf25..3c6dd0a 100644
+index dc00e6c..f1b478f 100644
 --- a/SideStore/Views/Keyway/KeywayHomeViewController.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-@@ -32,6 +32,11 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
-         self.model.onAdd = { [weak self] in self?.presentDocumentPicker() }
-         self.model.onSettings = { [weak self] in self?.openSettings() }
-         self.model.onExitToLiveContainer = { KeywayLiveContainer.returnToLiveContainer() }
-+
+@@ -39,6 +39,11 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+         self.model.onDeactivate = { [weak self] id in self?.deactivateApp(id) }
+         self.model.onRemove = { [weak self] id in self?.removeApp(id) }
+ 
 +        if #available(iOS 16.1, *) {
 +            NotificationCenter.default.addObserver(self, selector: #selector(keywayAppBecameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
 +            NotificationCenter.default.addObserver(self, selector: #selector(keywayAppResignedActive), name: UIApplication.willResignActiveNotification, object: nil)
 +        }
-         self.model.onFeeds = { [weak self] in self?.openFeeds() }
-         self.model.onAppIDs = { [weak self] in self?.openAppIDs() }
-         self.model.onBypass = { [weak self] in self?.showBypassPlaceholder() }
-@@ -73,6 +78,24 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
++
+         self.model.reload()
+ 
+         let host = UIHostingController(rootView: KeywayHomeView(model: self.model))
+@@ -71,6 +76,24 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
      {
          super.viewDidAppear(animated)
          self.tabBarController?.tabBar.isHidden = true
