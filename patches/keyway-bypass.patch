@@ -84522,10 +84522,10 @@ index 0000000..3fefec0
 +}
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..c29e410
+index 0000000..4bd89c3
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,301 @@
+@@ -0,0 +1,347 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -84542,6 +84542,14 @@ index 0000000..c29e410
 +import Combine
 +import CryptoKit
 +import Darwin
++
++struct KeywayAppPatchResult: Identifiable, Equatable, Sendable
++{
++    let id: String
++    let name: String
++    let patched: Bool
++    let detail: String
++}
 +
 +// Ed25519 check for the signed offsets envelope; offsets_profile.m calls this C symbol.
 +@_cdecl("lara_swift_ed25519_verify")
@@ -84580,6 +84588,7 @@ index 0000000..c29e410
 +
 +    @Published private(set) var phase: Phase = .idle
 +    @Published private(set) var isRunning = false
++    @Published private(set) var results: [KeywayAppPatchResult] = []
 +
 +    // The kernel R/W state lives in this process until it exits, so a second run only
 +    // re-patches apps instead of re-running ds_run()/sbx_escape().
@@ -84615,8 +84624,14 @@ index 0000000..c29e410
 +        {
 +        case .idle:
 +            return "Runs the lara-f2 ANE F2 kernel exploit in-process, escapes the sandbox and clears Apple's per-app 3-app-limit flag."
-+        case .done(let patched, _) where patched > 0:
-+            return "Disable App Limit was switched on for you. Run the bypass again after installing a new app."
++        case .done(let patched, let failed):
++            if patched > 0 && failed == 0 {
++                return "Disable App Limit was switched on for you. Run the bypass again after installing a new app."
++            }
++            if patched > 0 && failed > 0 {
++                return "Disable App Limit was switched on for you. One app could not be patched — see the per-app details below."
++            }
++            return "No app was patched. See the per-app details below."
 +        case .failed:
 +            return "Nothing was changed. Supported range is iOS 27.0–27.2.1; check the network and try again."
 +        default:
@@ -84628,6 +84643,7 @@ index 0000000..c29e410
 +    {
 +        guard !self.isRunning else { return }
 +        self.isRunning = true
++        self.results = []
 +        self.phase = .profile
 +
 +        Task { @MainActor [weak self] in
@@ -84662,14 +84678,17 @@ index 0000000..c29e410
 +                    self.sandboxEscaped = true
 +                }
 +
-+                let totals = try await Self.patchInstalledApps { [weak self] current, total in
++                let appResults = try await Self.patchInstalledApps { [weak self] current, total in
 +                    await MainActor.run {
 +                        self?.phase = .patching(current: current, total: total)
 +                    }
 +                }
 +
++                self.results = appResults
++                let patched = appResults.filter(\.patched).count
++                let failed = appResults.count - patched
 +                self.isRunning = false
-+                self.phase = .done(patched: totals.patched, failed: totals.failed)
++                self.phase = .done(patched: patched, failed: failed)
 +            }
 +            catch
 +            {
@@ -84764,7 +84783,7 @@ index 0000000..c29e410
 +
 +    // MARK: - Patch installed apps
 +
-+    nonisolated private static func patchInstalledApps(progress: @escaping @Sendable (Int, Int) async -> Void) async throws -> (patched: Int, failed: Int)
++    nonisolated private static func patchInstalledApps(progress: @escaping @Sendable (Int, Int) async -> Void) async throws -> [KeywayAppPatchResult]
 +    {
 +        let fileManager = FileManager.default
 +        let roots = [
@@ -84799,30 +84818,57 @@ index 0000000..c29e410
 +        }
 +
 +        let key = "com.apple.installd.validatedByFreeProfile"
-+        var patched = 0
-+        var failed = 0
++        var results: [KeywayAppPatchResult] = []
 +
 +        for (index, bundlePath) in bundles.enumerated()
 +        {
 +            await progress(index + 1, bundles.count)
 +
++            let name = (bundlePath as NSString).lastPathComponent.replacingOccurrences(of: ".app", with: "")
++
++            errno = 0
 +            let ownResult = bundlePath.withCString { apfs_own($0, 501, 501) }
++            let ownErrno = errno
++
++            errno = 0
 +            let modeResult = bundlePath.withCString { apfs_mod($0, UInt16(S_IFDIR | 0o755)) }
++            let modeErrno = errno
++
++            errno = 0
 +            let removeResult = bundlePath.withCString { removexattr($0, key, 0) }
++            let removeErrno = errno
 +
-+            let removed: Bool = {
-+                let remaining = bundlePath.withCString { getxattr($0, key, nil, 0, 0, 0) }
-+                return remaining < 0 && errno == ENOATTR
-+            }()
++            errno = 0
++            let remaining = bundlePath.withCString { getxattr($0, key, nil, 0, 0, 0) }
++            let getErrno = errno
 +
-+            if ownResult == 0, modeResult == 0, (removeResult == 0 || removed) {
-+                patched += 1
++            let verified = remaining < 0 && getErrno == ENOATTR
++
++            var parts: [String] = []
++            if verified {
++                if removeResult == 0 {
++                    parts.append("xattr cleared")
++                } else if removeErrno == ENOATTR {
++                    parts.append("xattr already clear")
++                } else {
++                    parts.append("xattr cleared")
++                }
 +            } else {
-+                failed += 1
++                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); get rc \(remaining) errno \(getErrno))")
 +            }
++            if ownResult != 0 || modeResult != 0 {
++                parts.append("owner/mode warning (own rc \(ownResult) errno \(ownErrno); mode rc \(modeResult) errno \(modeErrno))")
++            }
++
++            results.append(KeywayAppPatchResult(
++                id: bundlePath,
++                name: name,
++                patched: verified,
++                detail: parts.joined(separator: " · ")
++            ))
 +        }
 +
-+        return (patched, failed)
++        return results
 +    }
 +}
 +
@@ -84873,7 +84919,7 @@ index 92f3632..28f6dc0 100644
  
      deinit
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
-index 1c51e2e..f962b27 100644
+index 1c51e2e..1e0c55a 100644
 --- a/SideStore/Views/Keyway/KeywayHomeView.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
 @@ -253,14 +253,14 @@ struct KeywayHomeView: View
@@ -84893,7 +84939,7 @@ index 1c51e2e..f962b27 100644
                                      .font(.system(size: 18, weight: .bold))
                                      .foregroundColor(.white)
                                  Text("ANE F2 kernel R/W · iOS 27.0 – 27.2.1")
-@@ -269,20 +269,44 @@ struct KeywayHomeView: View
+@@ -269,20 +269,73 @@ struct KeywayHomeView: View
                              }
                          }
  
@@ -84925,6 +84971,35 @@ index 1c51e2e..f962b27 100644
                          }
  
 -                        SwiftUI.Button(action: { model.onOpenLaraF2() })
++                        if !model.bypassManager.results.isEmpty
++                        {
++                            VStack(alignment: .leading, spacing: 8)
++                            {
++                                ForEach(model.bypassManager.results) { item in
++                                    HStack(alignment: .top, spacing: 8)
++                                    {
++                                        Image(systemName: item.patched ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
++                                            .font(.system(size: 12, weight: .bold))
++                                            .foregroundColor(item.patched ? keywayRed : Color.orange)
++                                        VStack(alignment: .leading, spacing: 2)
++                                        {
++                                            Text(item.name)
++                                                .font(.system(size: 12, weight: .semibold))
++                                                .foregroundColor(.white)
++                                            Text(item.detail)
++                                                .font(.system(size: 11, weight: .medium))
++                                                .foregroundColor(Color.white.opacity(0.55))
++                                                .fixedSize(horizontal: false, vertical: true)
++                                        }
++                                    }
++                                }
++                            }
++                            .padding(12)
++                            .frame(maxWidth: .infinity, alignment: .leading)
++                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black))
++                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(keywayRed.opacity(0.3), lineWidth: 1))
++                        }
++
 +                        SwiftUI.Button(action: { model.bypassManager.run() })
                          {
                              HStack(spacing: 8)
@@ -84946,7 +85021,7 @@ index 1c51e2e..f962b27 100644
                              }
                              .foregroundColor(.white)
                              .frame(maxWidth: .infinity)
-@@ -290,6 +314,7 @@ struct KeywayHomeView: View
+@@ -290,6 +343,7 @@ struct KeywayHomeView: View
                              .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.55), interactive: true)
                          }
                          .buttonStyle(.plain)
@@ -84954,7 +85029,7 @@ index 1c51e2e..f962b27 100644
                      }
                      .padding(18)
                      .frame(maxWidth: .infinity, alignment: .leading)
-@@ -317,7 +342,7 @@ struct KeywayHomeView: View
+@@ -317,7 +371,7 @@ struct KeywayHomeView: View
                              .tint(keywayRed)
                          }
  
@@ -84963,7 +85038,7 @@ index 1c51e2e..f962b27 100644
                              .font(.system(size: 12, weight: .medium))
                              .foregroundColor(Color.white.opacity(0.45))
                              .fixedSize(horizontal: false, vertical: true)
-@@ -327,7 +352,7 @@ struct KeywayHomeView: View
+@@ -327,7 +381,7 @@ struct KeywayHomeView: View
                      .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black))
                      .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(keywayRed.opacity(0.45), lineWidth: 1))
  
@@ -84972,7 +85047,7 @@ index 1c51e2e..f962b27 100644
                          .font(.system(size: 12, weight: .medium))
                          .foregroundColor(Color.white.opacity(0.4))
                          .fixedSize(horizontal: false, vertical: true)
-@@ -340,22 +365,6 @@ struct KeywayHomeView: View
+@@ -340,22 +394,6 @@ struct KeywayHomeView: View
          }
      }
  
