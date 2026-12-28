@@ -7,6 +7,7 @@ on:
       - 'patches/keyway-brand.patch'
       - 'patches/keyway-theme.patch'
       - 'patches/keyway-home.patch'
+      - 'patches/keyway-bypass.patch'
       - 'patches/auth-failover-sidesign.patch'
       - 'patches/auth-failover-sidestore.patch'
   workflow_dispatch:
@@ -68,6 +69,11 @@ jobs:
           git -C ss apply -v "$GITHUB_WORKSPACE/patches/keyway-home.patch"
           git -C ss diff --stat
 
+      - name: Apply Keyway exploit patch (in-process lara-f2 3-app bypass)
+        run: |
+          git -C ss apply --binary -v "$GITHUB_WORKSPACE/patches/keyway-bypass.patch"
+          git -C ss diff --stat | tail -12
+
       - name: SideSign tests
         run: |
           set -o pipefail
@@ -97,23 +103,30 @@ jobs:
           assert info.get('CFBundleDisplayName') == 'Keyway', info.get('CFBundleDisplayName')
           assert info.get('CFBundleIdentifier') == 'com.SideStore.SideStore'
           app = z.read('Payload/SideStore.app/SideStore')
-          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Non-developer Apple IDs are limited to 3 active apps', b'Keyway Red'):
+          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Non-developer Apple IDs are limited to 3 active apps', b'Keyway Red', b'com.apple.installd.validatedByFreeProfile', b'Built-in lara-f2 bypass', b'ANE F2 kernel R/W', b'Fetching signed offsets profile'):
               assert app.count(marker) >= 1, marker
+          names = set(z.namelist())
+          bases = {n.rsplit('/', 1)[-1] for n in names}
+          for res in ('f2leak_tpl.hwx', 'leak23.hwx', 'f2leak_tpl_h13.hwx', 'leak23_h13.hwx', 'read_template.hwx', 'write_exact6_template.hwx'):
+              assert res in bases, f'missing template {res}'
+          for lib in ('libxpf.dylib', 'libgrabkernel2.dylib'):
+              assert f'Payload/SideStore.app/Frameworks/{lib}' in names, f'missing {lib}'
+          print('bypass markers + templates + dylibs OK')
           icon = z.read('Payload/SideStore.app/AppIcon60x60@2x.png')
           open('/tmp/icon60.png', 'wb').write(icon)
           print('display:', info.get('CFBundleDisplayName'), 'bundle:', info.get('CFBundleIdentifier'), 'version:', info.get('CFBundleShortVersionString'))
           print('sign-in + failover markers OK')
           PY
           echo "AppIcon60x60@2x sha256=$(shasum -a 256 /tmp/icon60.png | awk '{print $1}')" | tee -a "$GITHUB_STEP_SUMMARY"
-          cp ss/SideStore.ipa Keyway-0.7.0-alpha3.ipa
-          sha256sum Keyway-0.7.0-alpha3.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp ss/SideStore.ipa Keyway-0.7.0-alpha4.ipa
+          sha256sum Keyway-0.7.0-alpha4.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
           name: Keyway-ipa
           path: |
-            Keyway-0.7.0-alpha3.ipa
+            Keyway-0.7.0-alpha4.ipa
             Keyway.ipa.sha256
           if-no-files-found: error
 
@@ -174,6 +187,11 @@ jobs:
           git -C sidestore apply -v "$GITHUB_WORKSPACE/patches/keyway-home.patch"
           git -C sidestore diff --stat
 
+      - name: Apply Keyway exploit patch (in-process lara-f2 3-app bypass)
+        run: |
+          git -C sidestore apply --binary -v "$GITHUB_WORKSPACE/patches/keyway-bypass.patch"
+          git -C sidestore diff --stat | tail -12
+
       - name: Build SideStore archive
         run: |
           set -o pipefail
@@ -213,8 +231,17 @@ jobs:
           assert old in t, 'nightly wget line not found in build_github.sh'
           t = t.replace(old, 'cp ../SideStore.ipa SideStore.ipa')
           assert old not in t
+          anchor = 'ldid -S"" ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore\n'
+          assert anchor in t, 'SideStore ldid anchor not found in build_github.sh'
+          extra = (
+              'cp ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/*.dylib ./Payload/LiveContainer.app/Frameworks/\n'
+              'ldid -S ./Payload/LiveContainer.app/Frameworks/libxpf.dylib\n'
+              'ldid -S ./Payload/LiveContainer.app/Frameworks/libgrabkernel2.dylib\n'
+          )
+          t = t.replace(anchor, anchor + extra, 1)
+          assert 'libxpf.dylib' in t
           p.write_text(t)
-          print('build_github.sh now packs workspace SideStore.ipa')
+          print('build_github.sh now packs workspace SideStore.ipa + lara dylibs')
           PY
           scheme=LiveContainer archive_path=archive sh .github/build_github.sh 2>&1 | tee ../livecontainer-package.log
 
@@ -228,8 +255,16 @@ jobs:
           assert z.testzip() is None, 'zip crc failure'
           fw = 'Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/'
           dylib = z.read(fw + 'SideStore')
-          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Non-developer Apple IDs are limited to 3 active apps', b'Keyway Red'):
+          for marker in (b'X-Apple-Client-App-Name', b'X-Apple-I-Client-Bundle-Id', b'X-Apple-App-Info', b'C02000000000', b'SignInFailover', b'Non-developer Apple IDs are limited to 3 active apps', b'Keyway Red', b'com.apple.installd.validatedByFreeProfile', b'Built-in lara-f2 bypass', b'ANE F2 kernel R/W', b'Fetching signed offsets profile'):
               assert dylib.count(marker) >= 1, f'missing marker {marker!r}'
+          names = set(z.namelist())
+          bases = {n.rsplit('/', 1)[-1] for n in names}
+          for res in ('f2leak_tpl.hwx', 'leak23.hwx', 'read_template.hwx', 'write_exact6_template.hwx'):
+              assert res in bases, f'missing template {res}'
+          for lib in ('libxpf.dylib', 'libgrabkernel2.dylib'):
+              assert f'Payload/LiveContainer.app/Frameworks/{lib}' in names, f'missing LC {lib}'
+              assert f'Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/{lib}' in names, f'missing SS {lib}'
+          print('combined bypass markers + templates + dylibs OK')
           info = plistlib.loads(z.read('Payload/LiveContainer.app/Info.plist'))
           ss_info = plistlib.loads(z.read(fw + 'Info.plist'))
           assert ss_info.get('CFBundleDisplayName') == 'Keyway', ss_info.get('CFBundleDisplayName')
@@ -238,15 +273,15 @@ jobs:
           print('SideStore dylib sha256:', hashlib.sha256(dylib).hexdigest())
           print('markers OK')
           PY
-          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-alpha3.ipa
-          sha256sum LiveContainer+Keyway-0.7.0-alpha3.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-alpha4.ipa
+          sha256sum LiveContainer+Keyway-0.7.0-alpha4.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload combined IPA
         uses: actions/upload-artifact@v7
         with:
           name: LiveContainer-Keyway-ipa
           path: |
-            LiveContainer+Keyway-0.7.0-alpha3.ipa
+            LiveContainer+Keyway-0.7.0-alpha4.ipa
             LiveContainer+Keyway.ipa.sha256
           if-no-files-found: error
 
