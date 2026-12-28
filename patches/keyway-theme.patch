@@ -37,20 +37,18 @@ index e9bf66f..854f05b 100644
    }
  }
 diff --git a/AltStore/Info.plist b/AltStore/Info.plist
-index 868efe8..eda69fc 100644
+index 868efe8..ed926dc 100644
 --- a/AltStore/Info.plist
 +++ b/AltStore/Info.plist
-@@ -215,7 +215,9 @@
- 			<key>UIWindowSceneSessionRoleApplication</key>
- 			<array>
- 				<dict>
--					<key>UILaunchStoryboardName</key>
-+					<key>UIUserInterfaceStyle</key>
+@@ -2,6 +2,8 @@
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
++	<key>UIUserInterfaceStyle</key>
 +	<string>Dark</string>
-+	<key>UILaunchStoryboardName</key>
- 					<string>LaunchScreen</string>
- 					<key>UISceneConfigurationName</key>
- 					<string>Default Configuration</string>
+ 	<key>ALTAnisetteURL</key>
+ 	<string>https://ani.sidestore.io</string>
+ 	<key>CFBundleDevelopmentRegion</key>
 diff --git a/AltStore/Resources/Assets.xcassets/Colors/Background.colorset/Contents.json b/AltStore/Resources/Assets.xcassets/Colors/Background.colorset/Contents.json
 index 1ea0e56..f1b2ab9 100644
 --- a/AltStore/Resources/Assets.xcassets/Colors/Background.colorset/Contents.json
