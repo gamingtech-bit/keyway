@@ -18,9 +18,9 @@ Early. Auth is fixed, the Keyway identity (name + icon) is in, the restyle is in
 | GrandSlam `-20970` (client app identity) | Done |
 | GrandSlam `-29004` (refused anisette identity) | Done — rotates identity, retries |
 | Keyway name + ward-W icon | Done |
-| OLED black / red theme | In progress |
+| OLED black / red theme | Done |
 | New Sideloaded Apps home (Active / Inactive, liquid-glass expand) | Planned |
-| Slide-out Browse / News, App IDs tab, updates pill, Refresh All | Planned |
+| Slide-out Browse / News, App IDs tab, updates pill, Refresh All | Done |
 | `lara-f2` 3-app-limit bypass hook | Later |
 | GitHub Releases | First cut once the restyle works |
 
