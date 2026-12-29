@@ -18,11 +18,11 @@ Early. Auth is fixed, the Keyway identity (name + icon) is in, the restyle is in
 | GrandSlam `-20970` (client app identity) | Done |
 | GrandSlam `-29004` (refused anisette identity) | Done — rotates identity, retries |
 | Keyway name + ward-W icon | Done |
-| OLED black / red theme | Done |
-| New Sideloaded Apps home (Active / Inactive, glass expand, black cards + red outline, swipeable pages) | Done |
-| Slide-out Browse / News, App IDs tab, updates pill, Refresh All | Done |
-| `lara-f2` 3-app-limit bypass | Alpha 4 — ANE F2 exploit runs in-process inside Keyway, escapes sandbox, clears Apple's per-app free-profile flag on every sideloaded bundle |
-| GitHub Releases | Alpha 4 out — [v0.7.0-alpha.4](https://github.com/gamingtech-bit/keyway/releases/tag/v0.7.0-alpha.4) |
+| Theme | Alpha 6 — **Clean** native default (follows Light/Dark, neutral cards, system red); **Keyway Red** kept as a switch in Settings → Theme Manager, accent colour now recolours the Keyway home too |
+| Sideloaded Apps home | Active / Inactive columns, swipeable pages, glowing cards in Keyway Red / neutral cards in Clean, glass expand; App IDs page; iPad layout |
+| Sources | Alpha 6 — News and Browse removed from Keyway; Sources kept (sidebar tab on iPad, Sources-only sheet on iPhone/compact) |
+| `lara-f2` 3-app-limit bypass | Alpha 4+ — ANE F2 exploit runs in-process inside Keyway, escapes sandbox, clears Apple's per-app free-profile flag; Alpha 6 adds per-app result rows and full `ds_fini` teardown + background cancellation |
+| GitHub Releases | Alpha 6 out — [v0.7.0-alpha.6](https://github.com/gamingtech-bit/keyway/releases/tag/v0.7.0-alpha.6) |
 
 ## What was broken, and what this fixes
 
