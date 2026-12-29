@@ -17,7 +17,7 @@ permissions:
 
 env:
   SIDESTORE_COMMIT: a6cb0e7b5cbe8ab5feef2a357dc9a6bdd6ad5aa0
-  SIDESTORE_LC_COMMIT: 6c257acf15ef95a47759aaf4ff73819d5305d03a
+  SIDESTORE_LC_COMMIT: 41ced8cb3cad5d4499017b536a99a86bd9a80a9b
   LIVECONTAINER_COMMIT: 527ea7ec64b4a2ac9de4016cc7d20969a32e81f1
 
 jobs:
@@ -162,15 +162,8 @@ jobs:
           git -C sidestore checkout "$SIDESTORE_LC_COMMIT"
           git -C sidestore submodule update --init --recursive
 
-      - name: Apply SideSign auth failover patch
-        run: |
-          git -C sidestore/Dependencies/SideSign apply -v "$GITHUB_WORKSPACE/patches/auth-failover-sidesign.patch"
-          git -C sidestore/Dependencies/SideSign diff --stat
-
-      - name: Apply SideStore auth failover patch
-        run: |
-          git -C sidestore apply -v "$GITHUB_WORKSPACE/patches/auth-failover-sidestore.patch"
-          git -C sidestore diff --stat
+      # The current LiveContainer/SideStore fork already ships BariStore's GrandSlam sign-in fix
+      # (AppConstants client headers, SignInFailover identity rotation); the old auth patches no longer apply.
 
       - name: Apply Keyway brand patch
         run: |
