@@ -85370,7 +85370,7 @@ index 0000000..4e369d1
 +
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayCreditsView.swift b/SideStore/Views/Keyway/KeywayCreditsView.swift
-index 4ec0ff0..e65fa07 100644
+index 4ec0ff0..c4efa56 100644
 --- a/SideStore/Views/Keyway/KeywayCreditsView.swift
 +++ b/SideStore/Views/Keyway/KeywayCreditsView.swift
 @@ -13,13 +13,16 @@ struct KeywayCreditsView: View
@@ -85381,7 +85381,7 @@ index 4ec0ff0..e65fa07 100644
 +    @ObservedObject private var themeManager = ThemeManager.shared
 +
 +    private var keywayRed: Color { KeywayPalette.accent }
-+    private var isRed: Bool { themeManager.style == .keywayRed }
++    private var isRed: Bool { false }
  
      var body: some View
      {
@@ -85869,7 +85869,7 @@ index 92f3632..28f6dc0 100644
  
      deinit
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
-index 1c51e2e..cb4b147 100644
+index 1c51e2e..d2ea475 100644
 --- a/SideStore/Views/Keyway/KeywayHomeView.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
 @@ -24,11 +24,19 @@ func keywayMakeGlass(tint: Color?, interactive: Bool) -> Glass
@@ -85904,7 +85904,7 @@ index 1c51e2e..cb4b147 100644
  
 -    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
 +    private var keywayRed: Color { KeywayPalette.accent }
-+    private var isRed: Bool { themeManager.style == .keywayRed }
++    private var isRed: Bool { false }
 +
 +    /// Regular horizontal size class: iPad full screen (and iPad multitasking when wide enough).
 +    private var isPad: Bool { horizontalSizeClass == .regular }
@@ -86557,8 +86557,7 @@ index 1c51e2e..cb4b147 100644
 -                    Spacer(minLength: 0)
 -                    if item.hasUpdate
 +                    HStack(alignment: .center, spacing: 12)
-                     {
--                        Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
++                    {
 +                        appIcon(item.icon, size: 46, radius: 11)
 +
 +                        VStack(alignment: .leading, spacing: 2)
@@ -86582,21 +86581,15 @@ index 1c51e2e..cb4b147 100644
 +                        {
 +                            Circle().fill(keywayRed).frame(width: 8, height: 8)
 +                        }
-                     }
-                 }
++                    }
++                }
 +                else if isPad
 +                {
 +                    HStack(alignment: .center, spacing: 12)
-+                    {
+                     {
+-                        Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
 +                        appIcon(item.icon, size: 52, radius: 13)
- 
--                Text(item.name)
--                    .font(.system(size: 15, weight: .semibold))
--                    .foregroundColor(.white)
--                    .lineLimit(2)
--                    .minimumScaleFactor(0.55)
--                    .multilineTextAlignment(.leading)
--                    .fixedSize(horizontal: false, vertical: true)
++
 +                        VStack(alignment: .leading, spacing: 4)
 +                        {
 +                            Text(item.name)
@@ -86613,20 +86606,15 @@ index 1c51e2e..cb4b147 100644
 +                                .lineLimit(1)
 +                                .minimumScaleFactor(0.7)
 +                        }
- 
--                Text(statusText(for: item))
--                    .font(.system(size: 12, weight: .semibold))
--                    .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : Color.white.opacity(0.55))
--                    .lineLimit(1)
--                    .minimumScaleFactor(0.65)
++
 +                        Spacer(minLength: 0)
 +
 +                        if item.hasUpdate
 +                        {
 +                            Circle().fill(keywayRed).frame(width: 9, height: 9)
 +                        }
-+                    }
-+                }
+                     }
+                 }
 +                else
 +                {
 +                    VStack(alignment: .leading, spacing: 9)
@@ -86640,7 +86628,14 @@ index 1c51e2e..cb4b147 100644
 +                                Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
 +                            }
 +                        }
-+
+ 
+-                Text(item.name)
+-                    .font(.system(size: 15, weight: .semibold))
+-                    .foregroundColor(.white)
+-                    .lineLimit(2)
+-                    .minimumScaleFactor(0.55)
+-                    .multilineTextAlignment(.leading)
+-                    .fixedSize(horizontal: false, vertical: true)
 +                        Text(item.name)
 +                            .font(.system(size: 15, weight: .semibold))
 +                            .foregroundColor(KeywayPalette.primaryText)
@@ -86648,7 +86643,12 @@ index 1c51e2e..cb4b147 100644
 +                            .minimumScaleFactor(0.55)
 +                            .multilineTextAlignment(.leading)
 +                            .fixedSize(horizontal: false, vertical: true)
-+
+ 
+-                Text(statusText(for: item))
+-                    .font(.system(size: 12, weight: .semibold))
+-                    .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : Color.white.opacity(0.55))
+-                    .lineLimit(1)
+-                    .minimumScaleFactor(0.65)
 +                        Text(statusText(for: item))
 +                            .font(.system(size: 12, weight: .semibold))
 +                            .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : KeywayPalette.secondaryText)
@@ -86803,19 +86803,12 @@ index 1c51e2e..cb4b147 100644
              .frame(maxWidth: .infinity)
              .frame(height: 44)
              .keywayGlass(in: Capsule(), tint: primary ? (tint ?? keywayRed).opacity(0.62) : nil, interactive: true)
-@@ -811,6 +994,68 @@ struct KeywayHomeView: View
+@@ -811,6 +994,61 @@ struct KeywayHomeView: View
      // MARK: - Bottom bar
  
      private var bottomBar: some View
 +    {
-+        if isRed
-+        {
-+            redBottomBar
-+        }
-+        else
-+        {
-+            cleanBottomBar
-+        }
++        cleanBottomBar
 +    }
 +
 +    private var cleanBottomBar: some View
@@ -86872,7 +86865,7 @@ index 1c51e2e..cb4b147 100644
      {
          HStack(spacing: 8)
          {
-@@ -818,18 +1063,18 @@ struct KeywayHomeView: View
+@@ -818,18 +1056,18 @@ struct KeywayHomeView: View
              {
                  Image(systemName: "line.3.horizontal")
                      .font(.system(size: 21, weight: .bold))
@@ -86896,7 +86889,7 @@ index 1c51e2e..cb4b147 100644
              }
  
              Spacer(minLength: 0)
-@@ -843,26 +1088,41 @@ struct KeywayHomeView: View
+@@ -843,26 +1081,41 @@ struct KeywayHomeView: View
          {
              if selected
              {
