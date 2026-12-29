@@ -357,6 +357,70 @@ index 85144c2..ebade5a 100644
          }
        }
      }
+diff --git a/AltStore/TabBarController.swift b/AltStore/TabBarController.swift
+index ac571f7..36e6a59 100644
+--- a/AltStore/TabBarController.swift
++++ b/AltStore/TabBarController.swift
+@@ -112,6 +112,12 @@ final class TabBarController: UITabBarController
+         self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
+         
+         self.configureSidebarIfNeeded()
++
++        NotificationCenter.default.addObserver(self, selector: #selector(keywayThemeDidChange(_:)),
++                                               name: ThemeManager.themeDidChangeNotification, object: nil)
++        NotificationCenter.default.addObserver(self, selector: #selector(keywayThemeDidChange(_:)),
++                                               name: ThemeManager.styleDidChangeNotification, object: nil)
++        self.applyKeywayTint()
+     }
+     
+     override func viewWillAppear(_ animated: Bool)
+@@ -198,6 +204,32 @@ extension TabBarController
+ 
+ private extension TabBarController
+ {
++    @objc func keywayThemeDidChange(_ notification: Notification)
++    {
++        self.applyKeywayTint()
++    }
++
++    /// Keeps the iPad sidebar, floating tab bar and each tab's navigation bar on the active Keyway accent.
++    func applyKeywayTint()
++    {
++        let color = ThemeManager.shared.primaryColor
++        self.view.tintColor = color
++        self.tabBar.tintColor = color
++        if #available(iOS 18.0, *)
++        {
++            self.sidebar.tintColor = color
++            for tab in self.tabs
++            {
++                if let image = tab.image { tab.image = image.withRenderingMode(.alwaysTemplate) }
++            }
++        }
++        for case let navigationController as UINavigationController in self.viewControllers ?? []
++        {
++            navigationController.view.tintColor = color
++            navigationController.navigationBar.tintColor = color
++        }
++    }
++
+     @objc func importApp(_ notification: Notification)
+     {
+         self.select(.myApps)
+diff --git a/Dependencies/SideSign b/Dependencies/SideSign
+deleted file mode 160000
+index 752d1ef..0000000
+--- a/Dependencies/SideSign
++++ /dev/null
+@@ -1 +0,0 @@
+-Subproject commit 752d1ef602aa792a432ffa1e71646dc1ecf7363c
+diff --git a/Dependencies/minimuxer b/Dependencies/minimuxer
+deleted file mode 160000
+index f7799c4..0000000
+--- a/Dependencies/minimuxer
++++ /dev/null
+@@ -1 +0,0 @@
+-Subproject commit f7799c48a95a09ec4c94a8df58b0a55e0d8bb2bb
 diff --git a/Makefile b/Makefile
 index 70d71ab..33555f9 100755
 --- a/Makefile
@@ -418,10 +482,10 @@ index e0e2399..8d55705 100644
  
          let effectiveBundleId = self.context.targetBundleIdentifier
 diff --git a/SideStore/Core/Theme/ThemeManager.swift b/SideStore/Core/Theme/ThemeManager.swift
-index 44e99c3..b0d48f3 100644
+index 44e99c3..ac95346 100644
 --- a/SideStore/Core/Theme/ThemeManager.swift
 +++ b/SideStore/Core/Theme/ThemeManager.swift
-@@ -19,15 +19,38 @@ public struct ThemePreset: Identifiable, Equatable {
+@@ -19,41 +19,88 @@ public struct ThemePreset: Identifiable, Equatable {
      }
      
      public static let presets: [ThemePreset] = [
@@ -461,7 +525,20 @@ index 44e99c3..b0d48f3 100644
  
      @Published public var primaryColor: UIColor {
          didSet {
-@@ -42,18 +65,38 @@ public final class ThemeManager: ObservableObject {
+             UserDefaults.standard.set(primaryColor.hexString, forKey: Self.userDefaultsKey)
+             NotificationCenter.default.post(name: Self.themeDidChangeNotification, object: primaryColor)
++            let color = self.primaryColor
+             DispatchQueue.main.async {
+-                if let window = UIApplication.alt_shared?.alt_keyWindow {
+-                    window.tintColor = self.primaryColor
++                for scene in UIApplication.shared.connectedScenes {
++                    guard let windowScene = scene as? UIWindowScene else { continue }
++                    for window in windowScene.windows {
++                        window.tintColor = color
++                    }
+                 }
+             }
+         }
      }
  
      private init() {
@@ -504,10 +581,10 @@ index 44e99c3..b0d48f3 100644
  public extension UIColor {
 diff --git a/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h b/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h
 new file mode 100644
-index 0000000..55d84dd
+index 0000000..eab25d9
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,20 @@
 +//
 +//  KeywayLara-Bridging-Header.h
 +//  Keyway
@@ -520,6 +597,7 @@ index 0000000..55d84dd
 +#import <UIKit/UIKit.h>
 +
 +#import "krw_bridge.h"
++#import "offsets.h"
 +#import "offsets_profile.h"
 +#import "utils.h"
 +#import "pe/apfs.h"
@@ -69570,10 +69648,10 @@ index 0000000..f56061e
 +}
 diff --git a/SideStore/Vendor/Lara/kexploit/pe/apfs.h b/SideStore/Vendor/Lara/kexploit/pe/apfs.h
 new file mode 100644
-index 0000000..5801081
+index 0000000..d58c236
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/kexploit/pe/apfs.h
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,33 @@
 +//
 +//  apfs.h
 +//  lara
@@ -69602,15 +69680,17 @@ index 0000000..5801081
 +void apfs_setmode(uint64_t fs_node, uint16_t mode);
 +
 +int apfs_own(const char* filename, uid_t uid, gid_t gid);
++int apfs_get_flags(const char *filename, uint32_t *out_flags);
++int apfs_set_flags(const char *filename, uint32_t flags);
 +int apfs_mod(const char* filename, mode_t mode);
 +
 +#endif /* APFS_H */
 diff --git a/SideStore/Vendor/Lara/kexploit/pe/apfs.m b/SideStore/Vendor/Lara/kexploit/pe/apfs.m
 new file mode 100644
-index 0000000..1a61444
+index 0000000..a14d5ae
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/kexploit/pe/apfs.m
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,278 @@
 +//
 +//  apfs.m
 +//  lara
@@ -69802,6 +69882,27 @@ index 0000000..1a61444
 +    
 +    close(fd);
 +    return vnode;
++}
++
++int apfs_get_flags(const char *filename, uint32_t *out_flags) {
++    if (!out_flags) return -1;
++    uint64_t vnode = getvnodefor(filename);
++    if (vnode == (uint64_t)-1) return -1;
++    uint64_t fs_node = xpaci(ds_kread64(vnode + off_vnode_v_data));
++    if (!fs_node || !lara_profile_is_kptr(fs_node)) return -1;
++    *out_flags = ds_kread32(fs_node + offsetof(struct apfs_fsnode, bsd_flags));
++    return 0;
++}
++
++int apfs_set_flags(const char *filename, uint32_t flags) {
++    uint64_t vnode = getvnodefor(filename);
++    if (vnode == (uint64_t)-1) return -1;
++    uint64_t fs_node = xpaci(ds_kread64(vnode + off_vnode_v_data));
++    if (!fs_node || !lara_profile_is_kptr(fs_node)) return -1;
++    uint64_t addr = fs_node + offsetof(struct apfs_fsnode, bsd_flags);
++    if (!ds_kwrite32_exact(addr, flags)) return -1;
++    sync();
++    return ds_kread32(addr) == flags ? 0 : -1;
 +}
 +
 +uint32_t apfs_getuid(uint64_t fs_node) {
@@ -84850,12 +84951,25 @@ index 0000000..3fefec0
 +    printf("(crash) disabled in data-only libkrw port\n");
 +    return -1;
 +}
+diff --git a/SideStore/Views/Components/CustomAppIDAlertViewController.swift b/SideStore/Views/Components/CustomAppIDAlertViewController.swift
+index 947370a..e9006e8 100644
+--- a/SideStore/Views/Components/CustomAppIDAlertViewController.swift
++++ b/SideStore/Views/Components/CustomAppIDAlertViewController.swift
+@@ -114,7 +114,7 @@ class AppendTeamIDCheckboxView: UIView, UITextFieldDelegate {
+     }
+     
+     private func setup() {
+-        checkboxButton.tintColor = .systemBlue
++        checkboxButton.tintColor = .altPrimary
+         checkboxButton.imageView?.contentMode = .scaleAspectFit
+         checkboxButton.setContentHuggingPriority(.required, for: .horizontal)
+         checkboxButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..046e675
+index 0000000..8d3d868
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,483 @@
+@@ -0,0 +1,500 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -85236,45 +85350,6 @@ index 0000000..046e675
 +        let key = "com.apple.installd.validatedByFreeProfile"
 +        var results: [KeywayAppPatchResult] = []
 +
-+        // `com.apple.installd.validatedByFreeProfile` refuses removexattr for mobile-uid callers
-+        // (EPERM) even after the sandbox escape. Borrow launchd's credentials (uid 0, no sandbox)
-+        // for the patch pass, then restore our own ucred before returning.
-+        let ourProc = ds_get_our_proc()
-+        var elevatedProcRo: UInt64 = 0
-+        var originalUcredRaw: UInt64 = 0
-+        if ourProc != 0
-+        {
-+            let launchdProc = "launchd".withCString { procbyname($0) }
-+            if launchdProc != 0
-+            {
-+                // Copy launchd's raw ucred slot (same pointer encoding the kernel wrote itself)
-+                // rather than a decoded pointer, then make sure the kernel sees uid 0.
-+                let launchdProcRo = lara_profile_preserve_ptr(ds_kread64(launchdProc + 0x18))
-+                let launchdUcredRaw = ds_kread64(launchdProcRo + 0x30)
-+                let ourProcRo = lara_profile_preserve_ptr(ds_kread64(ourProc + 0x18))
-+                let ourUcredRaw = ds_kread64(ourProcRo + 0x30)
-+                let launchdUcred = launchdUcredRaw != 0 ? sbx_ucredbyproc(launchdProc) : 0
-+                if launchdUcred != 0, ourUcredRaw != 0
-+                {
-+                    ds_kwrite64(ourProcRo + 0x30, launchdUcredRaw)
-+                    if getuid() == 0
-+                    {
-+                        elevatedProcRo = ourProcRo
-+                        originalUcredRaw = ourUcredRaw
-+                    }
-+                    else
-+                    {
-+                        ds_kwrite64(ourProcRo + 0x30, ourUcredRaw)
-+                    }
-+                }
-+            }
-+        }
-+        defer {
-+            if elevatedProcRo != 0 {
-+                ds_kwrite64(elevatedProcRo + 0x30, originalUcredRaw)
-+            }
-+        }
-+
 +        for (index, bundlePath) in bundles.enumerated()
 +        {
 +            await progress(index + 1, bundles.count)
@@ -85289,28 +85364,84 @@ index 0000000..046e675
 +                ? (bundlePath as NSString).lastPathComponent.replacingOccurrences(of: ".app", with: "")
 +                : displayName
 +
++            var parts: [String] = []
++
++            guard access(bundlePath, F_OK) == 0 else {
++                results.append(KeywayAppPatchResult(id: bundlePath, name: name, patched: false, detail: "bundle path missing"))
++                continue
++            }
++
++            // Already clear (paid/P12 re-sign or previously bypassed): leave the bundle untouched.
++            errno = 0
++            let existingSize = bundlePath.withCString { getxattr($0, key, nil, 0, 0, 0) }
++            let existingErrno = errno
++            if existingSize < 0, existingErrno == ENOATTR {
++                results.append(KeywayAppPatchResult(id: bundlePath, name: name, patched: true, detail: "xattr already clear"))
++                continue
++            }
++            if existingSize < 0 {
++                let reason = String(cString: strerror(existingErrno))
++                results.append(KeywayAppPatchResult(id: bundlePath, name: name, patched: false,
++                                                    detail: "getxattr errno \(existingErrno) (\(reason))"))
++                continue
++            }
++
++            var pathStat = stat()
++            guard stat(bundlePath, &pathStat) == 0 else {
++                let e = errno
++                results.append(KeywayAppPatchResult(id: bundlePath, name: name, patched: false,
++                                                    detail: "stat failed errno \(e)"))
++                continue
++            }
++            let originalUID = uid_t(pathStat.st_uid)
++            let originalGID = gid_t(pathStat.st_gid)
++            let originalMode = mode_t(pathStat.st_mode)
++            let originalFlags = UInt32(pathStat.st_flags)
++            // UF_IMMUTABLE | UF_APPEND | SF_IMMUTABLE | SF_APPEND | SF_RESTRICTED block xattr
++            // edits even for the file owner; chown alone still leaves removexattr at EPERM
++            // (lara-f2 PR #169). Clear them for the patch pass and restore afterwards.
++            let blockingFlagMask: UInt32 = 0x0000_0002 | 0x0000_0004 | 0x0002_0000 | 0x0004_0000 | 0x0008_0000
++            let flagsToClear = originalFlags & blockingFlagMask
++
 +            errno = 0
 +            let ownResult = bundlePath.withCString { apfs_own($0, 501, 501) }
 +            let ownErrno = errno
 +
 +            errno = 0
-+            let modeResult = bundlePath.withCString { apfs_mod($0, UInt16(S_IFDIR | 0o755)) }
++            let modeResult = bundlePath.withCString { apfs_mod($0, mode_t(S_IFDIR | 0o755)) }
 +            let modeErrno = errno
 +
-+            errno = 0
-+            let removeResult = bundlePath.withCString { removexattr($0, key, 0) }
-+            let removeErrno = errno
++            var flagsChanged = false
++            var flagResult: Int32 = 0
++            if ownResult == 0, modeResult == 0, flagsToClear != 0 {
++                let newFlags = originalFlags & ~blockingFlagMask
++                flagResult = bundlePath.withCString { apfs_set_flags($0, newFlags) }
++                flagsChanged = flagResult == 0
++            }
++
++            var removeResult: Int32 = -1
++            var removeErrno: Int32 = 0
++            if ownResult == 0, modeResult == 0, flagsToClear == 0 || flagsChanged {
++                errno = 0
++                removeResult = bundlePath.withCString { removexattr($0, key, 0) }
++                removeErrno = errno
++            } else {
++                parts.append("apfs prep failed (own rc \(ownResult) errno \(ownErrno); mode rc \(modeResult) errno \(modeErrno); flags rc \(flagResult))")
++            }
++
++            // Put the bundle directory back exactly as it was: ownership, mode and flags.
++            var metadataRestored = true
++            if originalUID != 501 || originalGID != 501 {
++                if bundlePath.withCString({ apfs_own($0, originalUID, originalGID) }) != 0 { metadataRestored = false }
++            }
++            if bundlePath.withCString({ apfs_mod($0, originalMode) }) != 0 { metadataRestored = false }
++            if flagsChanged, bundlePath.withCString({ apfs_set_flags($0, originalFlags) }) != 0 { metadataRestored = false }
 +
 +            errno = 0
 +            let remaining = bundlePath.withCString { getxattr($0, key, nil, 0, 0, 0) }
 +            let getErrno = errno
-+
 +            let verified = remaining < 0 && getErrno == ENOATTR
 +
-+            var parts: [String] = []
-+            if !verified && elevatedProcRo == 0 {
-+                parts.append("uid \(getuid())")
-+            }
 +            if verified {
 +                if removeResult == 0 {
 +                    parts.append("xattr cleared")
@@ -85320,10 +85451,10 @@ index 0000000..046e675
 +                    parts.append("xattr cleared")
 +                }
 +            } else {
-+                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); get rc \(remaining) errno \(getErrno))")
++                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)))")
 +            }
-+            if ownResult != 0 || modeResult != 0 {
-+                parts.append("owner/mode warning (own rc \(ownResult) errno \(ownErrno); mode rc \(modeResult) errno \(modeErrno))")
++            if !metadataRestored {
++                parts.append("metadata restore warning")
 +            }
 +
 +            results.append(KeywayAppPatchResult(
@@ -85838,7 +85969,7 @@ index 92f3632..28f6dc0 100644
  
      deinit
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
-index 1c51e2e..1ec8a60 100644
+index 1c51e2e..3e44999 100644
 --- a/SideStore/Views/Keyway/KeywayHomeView.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
 @@ -24,11 +24,19 @@ func keywayMakeGlass(tint: Color?, interactive: Bool) -> Glass
@@ -86235,7 +86366,7 @@ index 1c51e2e..1ec8a60 100644
                      Image(systemName: "gearshape.fill")
                          .font(.system(size: 17, weight: .semibold))
 -                        .foregroundColor(.white)
-+                        .foregroundColor(KeywayPalette.primaryText)
++                        .foregroundColor(keywayRed)
                          .frame(width: 44, height: 44)
                          .keywayGlass(in: Circle(), interactive: true)
                  }
@@ -86248,7 +86379,7 @@ index 1c51e2e..1ec8a60 100644
                      .lineLimit(1)
                      .truncationMode(.middle)
                  Spacer(minLength: 0)
-@@ -447,7 +507,7 @@ struct KeywayHomeView: View
+@@ -447,25 +507,25 @@ struct KeywayHomeView: View
                  ZStack(alignment: .leading)
                  {
                      Capsule()
@@ -86257,7 +86388,10 @@ index 1c51e2e..1ec8a60 100644
                      Capsule()
                          .fill(
                              LinearGradient(
-@@ -457,15 +517,15 @@ struct KeywayHomeView: View
+-                                colors: [keywayRed, Color(red: 1.0, green: 0.42, blue: 0.32)],
++                                colors: [keywayRed, keywayRed.opacity(0.55)],
+                                 startPoint: .leading,
+                                 endPoint: .trailing
                              )
                          )
                          .frame(width: max(10, geo.size.width * CGFloat(clamped)))
@@ -86938,6 +87072,32 @@ index 0000000..cded9cd
 +}
 +
 +#endif
+diff --git a/SideStore/Views/MyApps/DeleteAppAlertViewController.swift b/SideStore/Views/MyApps/DeleteAppAlertViewController.swift
+index 99adba2..acd8cb1 100644
+--- a/SideStore/Views/MyApps/DeleteAppAlertViewController.swift
++++ b/SideStore/Views/MyApps/DeleteAppAlertViewController.swift
+@@ -31,7 +31,7 @@ class DeleteAppAlertViewController: UIViewController {
+     override func viewDidLoad() {
+         super.viewDidLoad()
+         
+-        checkboxButton.tintColor = .systemBlue
++        checkboxButton.tintColor = .altPrimary
+         checkboxButton.imageView?.contentMode = .scaleAspectFit
+         checkboxButton.setContentHuggingPriority(.required, for: .horizontal)
+         checkboxButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+diff --git a/SideStore/Views/Settings/Advanced/Certificates/RevokeAlertViewController.swift b/SideStore/Views/Settings/Advanced/Certificates/RevokeAlertViewController.swift
+index e2d6b48..9985bd6 100644
+--- a/SideStore/Views/Settings/Advanced/Certificates/RevokeAlertViewController.swift
++++ b/SideStore/Views/Settings/Advanced/Certificates/RevokeAlertViewController.swift
+@@ -30,7 +30,7 @@ class RevokeAlertViewController: UIViewController {
+         
+         updateButtonImage(keepLocalCheckboxButton, isChecked: isKeepLocalChecked)
+         
+-        keepLocalCheckboxButton.tintColor = .systemBlue
++        keepLocalCheckboxButton.tintColor = .altPrimary
+         keepLocalCheckboxButton.imageView?.contentMode = .scaleAspectFit
+         keepLocalCheckboxButton.setContentHuggingPriority(.required, for: .horizontal)
+         keepLocalCheckboxButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 diff --git a/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift b/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift
 index fa3ff0a..a60e045 100644
 --- a/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift
