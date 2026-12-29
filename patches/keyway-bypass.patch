@@ -538,10 +538,10 @@ index 44e99c3..9470b21 100644
  
 diff --git a/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h b/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h
 new file mode 100644
-index 0000000..f8b4194
+index 0000000..55d84dd
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,19 @@
 +//
 +//  KeywayLara-Bridging-Header.h
 +//  Keyway
@@ -555,8 +555,12 @@ index 0000000..f8b4194
 +
 +#import "krw_bridge.h"
 +#import "offsets_profile.h"
++#import "utils.h"
 +#import "pe/apfs.h"
 +#import "pe/sbx.h"
++
++// defined in pe/sbx.m (SMR/PAC-safe ucred lookup)
++uint64_t sbx_ucredbyproc(uint64_t proc);
 diff --git a/SideStore/Vendor/Lara/headers/Base64.h b/SideStore/Vendor/Lara/headers/Base64.h
 new file mode 100644
 index 0000000..a09d3ea
@@ -84882,10 +84886,10 @@ index 0000000..3fefec0
 +}
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..9d2caa3
+index 0000000..4e369d1
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,433 @@
+@@ -0,0 +1,479 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -85266,11 +85270,54 @@ index 0000000..9d2caa3
 +        let key = "com.apple.installd.validatedByFreeProfile"
 +        var results: [KeywayAppPatchResult] = []
 +
++        // `com.apple.installd.validatedByFreeProfile` refuses removexattr for mobile-uid callers
++        // (EPERM) even after the sandbox escape. Borrow launchd's credentials (uid 0, no sandbox)
++        // for the patch pass, then restore our own ucred before returning.
++        let ourProc = ds_get_our_proc()
++        var elevatedProcRo: UInt64 = 0
++        var originalUcred: UInt64 = 0
++        if ourProc != 0
++        {
++            let launchdProc = "launchd".withCString { procbyname($0) }
++            if launchdProc != 0
++            {
++                let launchdUcred = sbx_ucredbyproc(launchdProc)
++                let ourProcRo = lara_profile_preserve_ptr(ds_kread64(ourProc + 0x18))
++                let ourUcred = sbx_ucredbyproc(ourProc)
++                if launchdUcred != 0, ourUcred != 0
++                {
++                    ds_kwrite64(ourProcRo + 0x30, launchdUcred)
++                    if getuid() == 0
++                    {
++                        elevatedProcRo = ourProcRo
++                        originalUcred = ourUcred
++                    }
++                    else
++                    {
++                        ds_kwrite64(ourProcRo + 0x30, ourUcred)
++                    }
++                }
++            }
++        }
++        defer {
++            if elevatedProcRo != 0 {
++                ds_kwrite64(elevatedProcRo + 0x30, originalUcred)
++            }
++        }
++
 +        for (index, bundlePath) in bundles.enumerated()
 +        {
 +            await progress(index + 1, bundles.count)
 +
-+            let name = (bundlePath as NSString).lastPathComponent.replacingOccurrences(of: ".app", with: "")
++            let infoPath = bundlePath + "/Info.plist"
++            let info = NSDictionary(contentsOfFile: infoPath) as? [String: Any]
++            let displayName = (info?["CFBundleDisplayName"] as? String)
++                ?? (info?["CFBundleName"] as? String)
++                ?? (info?["CFBundleExecutable"] as? String)
++                ?? (bundlePath as NSString).lastPathComponent.replacingOccurrences(of: ".app", with: "")
++            let name = displayName.isEmpty
++                ? (bundlePath as NSString).lastPathComponent.replacingOccurrences(of: ".app", with: "")
++                : displayName
 +
 +            errno = 0
 +            let ownResult = bundlePath.withCString { apfs_own($0, 501, 501) }
@@ -85291,6 +85338,9 @@ index 0000000..9d2caa3
 +            let verified = remaining < 0 && getErrno == ENOATTR
 +
 +            var parts: [String] = []
++            if !verified && elevatedProcRo == 0 {
++                parts.append("uid \(getuid())")
++            }
 +            if verified {
 +                if removeResult == 0 {
 +                    parts.append("xattr cleared")
