@@ -69688,7 +69688,7 @@ index 0000000..d58c236
 +#endif /* APFS_H */
 diff --git a/SideStore/Vendor/Lara/kexploit/pe/apfs.m b/SideStore/Vendor/Lara/kexploit/pe/apfs.m
 new file mode 100644
-index 0000000..a14d5ae
+index 0000000..8f71bfb
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/kexploit/pe/apfs.m
 @@ -0,0 +1,278 @@
@@ -69901,7 +69901,7 @@ index 0000000..a14d5ae
 +    uint64_t fs_node = xpaci(ds_kread64(vnode + off_vnode_v_data));
 +    if (!fs_node || !lara_profile_is_kptr(fs_node)) return -1;
 +    uint64_t addr = fs_node + offsetof(struct apfs_fsnode, bsd_flags);
-+    if (!ds_kwrite32_exact(addr, flags)) return -1;
++    ds_kwrite32_exact(addr, flags);
 +    sync();
 +    return ds_kread32(addr) == flags ? 0 : -1;
 +}
