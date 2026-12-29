@@ -34,7 +34,7 @@ Apple refuses about half of all newly provisioned anisette identities (worse sin
 
 ## Install
 
-Grab a build from [Releases](https://github.com/gamingtech-bit/keyway/releases) (Alpha 4: `v0.7.0-alpha.4`) and sign it with [iLoader](https://iloader.app/) 2.4.8+ using your own Apple ID. Builds are fake-signed; iLoader re-signs them on install.
+Grab a build from [Releases](https://github.com/gamingtech-bit/keyway/releases) (Alpha 6: `v0.7.0-alpha.6`) and sign it with [iLoader](https://iloader.app/) 2.4.8+ using your own Apple ID. Builds are fake-signed; iLoader re-signs them on install.
 
 - **Standalone:** `Keyway-*.ipa`
 - **Inside LiveContainer:** `LiveContainer+Keyway-*.ipa` — LiveContainer 3.8.18 with Keyway embedded as its SideStore. Install the combined IPA; open SideStore from inside LiveContainer.
@@ -54,7 +54,7 @@ patches/
   keyway-brand.patch               Keyway display name + AppIcon set (ward-W, all sizes)
   keyway-theme.patch               OLED black + red restyle, glass controls, tab tweaks
   keyway-home.patch                Sideloaded Apps home, App IDs page, feeds sheet, credits
-  keyway-bypass.patch              in-process lara-f2 ANE F2 exploit, 3-app bypass, refresh self-heal
+  keyway-bypass.patch              in-process lara-f2 ANE F2 exploit, 3-app bypass, Clean/Keyway Red themes, iPad layout, Sources only, teardown, refresh self-heal
   sidesign-grandslam-20970.patch   earlier standalone -20970-only SideSign patch (superseded by auth-failover)
 .github/workflows/
   bench-keyway.yml                 Keyway standalone + LiveContainer+Keyway builds
@@ -64,7 +64,7 @@ assets/
   icon.png                         Keyway mark
 ```
 
-Builds run on GitHub-hosted `xcode-27` runners with Xcode 27.2. Workflows clone SideStore at pinned commits: `SideStore/SideStore@a6cb0e7b` (standalone), `LiveContainer/SideStore@6c257acf` + `LiveContainer/LiveContainer@527ea7ec` (combined).
+Builds run on GitHub-hosted `xcode-27` runners with Xcode 27.2. Workflows clone SideStore at pinned commits: `SideStore/SideStore@a6cb0e7b` (standalone), `LiveContainer/SideStore@41ced8cb` (ships BariStore's GrandSlam sign-in fix; combined job skips the auth patches) + `LiveContainer/LiveContainer@527ea7ec` (combined). The combined job runs after the standalone job (`needs: keyway`) so the two don't compete for the single free runner.
 
 ## Credits and license
 

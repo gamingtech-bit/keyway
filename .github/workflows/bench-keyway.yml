@@ -142,6 +142,7 @@ jobs:
 
   keyway_lc:
     name: Build LiveContainer + Keyway IPA
+    needs: keyway
     runs-on: xcode-27
     timeout-minutes: 120
 
