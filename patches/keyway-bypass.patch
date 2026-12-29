@@ -117,7 +117,7 @@ index ccb7133..0087d8e 100644
              // Refresh AltStore last since it causes app to quit.
              
 diff --git a/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json b/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
-index 854f05b..1999023 100644
+index 854f05b..9621bee 100644
 --- a/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
 +++ b/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
 @@ -6,9 +6,9 @@
@@ -127,9 +127,9 @@ index 854f05b..1999023 100644
 -          "blue": "0.169",
 -          "green": "0.169",
 -          "red": "1.000"
-+          "red": "1.000",
-+          "green": "0.231",
-+          "blue": "0.188"
++          "red": "0.067",
++          "green": "0.067",
++          "blue": "0.075"
          }
        }
      }
@@ -357,6 +357,20 @@ index 85144c2..ebade5a 100644
          }
        }
      }
+diff --git a/Dependencies/SideSign b/Dependencies/SideSign
+deleted file mode 160000
+index 752d1ef..0000000
+--- a/Dependencies/SideSign
++++ /dev/null
+@@ -1 +0,0 @@
+-Subproject commit 752d1ef602aa792a432ffa1e71646dc1ecf7363c
+diff --git a/Dependencies/minimuxer b/Dependencies/minimuxer
+deleted file mode 160000
+index f7799c4..0000000
+--- a/Dependencies/minimuxer
++++ /dev/null
+@@ -1 +0,0 @@
+-Subproject commit f7799c48a95a09ec4c94a8df58b0a55e0d8bb2bb
 diff --git a/Makefile b/Makefile
 index 70d71ab..33555f9 100755
 --- a/Makefile
@@ -418,21 +432,20 @@ index e0e2399..8d55705 100644
  
          let effectiveBundleId = self.context.targetBundleIdentifier
 diff --git a/SideStore/Core/Theme/ThemeManager.swift b/SideStore/Core/Theme/ThemeManager.swift
-index 44e99c3..b0d48f3 100644
+index 44e99c3..883ec67 100644
 --- a/SideStore/Core/Theme/ThemeManager.swift
 +++ b/SideStore/Core/Theme/ThemeManager.swift
-@@ -19,15 +19,38 @@ public struct ThemePreset: Identifiable, Equatable {
+@@ -19,6 +19,9 @@ public struct ThemePreset: Identifiable, Equatable {
      }
      
      public static let presets: [ThemePreset] = [
--        ThemePreset(id: "keywayRed", name: "Keyway Red", hex: "#FF2B2B")
-+        ThemePreset(id: "systemRed", name: "System Red", hex: "#FF3B30"),
-+        ThemePreset(id: "keywayRed", name: "Keyway Red", hex: "#FF2B2B"),
++        ThemePreset(id: "monoBlack", name: "Mono Black", hex: "#111111"),
++        ThemePreset(id: "graphite", name: "Graphite", hex: "#6E6E73"),
 +        ThemePreset(id: "oceanBlue", name: "Ocean Blue", hex: "#0A84FF"),
-+        ThemePreset(id: "graphite", name: "Graphite", hex: "#8E8E93")
+         ThemePreset(id: "keywayRed", name: "Keyway Red", hex: "#FF2B2B")
      ]
  }
- 
+@@ -26,8 +29,28 @@ public struct ThemePreset: Identifiable, Equatable {
  public final class ThemeManager: ObservableObject {
      public static let shared = ThemeManager()
      public static let themeDidChangeNotification = Notification.Name("SideStoreThemeDidChangeNotification")
@@ -445,7 +458,7 @@ index 44e99c3..b0d48f3 100644
 +        if style == .keywayRed {
 +            return UIColor(hex: "#FF2B2B") ?? .defaultAltPrimary
 +        }
-+        return UIColor(hex: "#FF3B30") ?? .defaultAltPrimary
++        return UIColor(hex: "#111111") ?? .defaultAltPrimary
 +    }
 +
 +    /// Clean (native, follows system appearance) or Keyway Red (OLED black + red glow, forced dark).
@@ -483,10 +496,10 @@ index 44e99c3..b0d48f3 100644
          UserDefaults.standard.removeObject(forKey: Self.userDefaultsKey)
      }
 +
-+    /// Keyway Red forces dark on every window; Clean leaves the system appearance alone.
++    /// Clean forces the white/black light look on every window; Keyway Red forces dark.
 +    public func applyWindowStyle() {
 +        #if os(iOS)
-+        let override: UIUserInterfaceStyle = (self.style == .keywayRed) ? .dark : .unspecified
++        let override: UIUserInterfaceStyle = (self.style == .keywayRed) ? .dark : .light
 +        let color = self.primaryColor
 +        DispatchQueue.main.async {
 +            for scene in UIApplication.shared.connectedScenes {
@@ -85784,7 +85797,7 @@ index 92f3632..28f6dc0 100644
  
      deinit
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
-index 1c51e2e..1ec8a60 100644
+index 1c51e2e..a4bf04e 100644
 --- a/SideStore/Views/Keyway/KeywayHomeView.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
 @@ -24,11 +24,19 @@ func keywayMakeGlass(tint: Color?, interactive: Bool) -> Glass
@@ -85842,28 +85855,37 @@ index 1c51e2e..1ec8a60 100644
  
                  TabView(selection: $model.selectedPage)
                  {
-@@ -72,8 +87,9 @@ struct KeywayHomeView: View
+@@ -71,9 +86,18 @@ struct KeywayHomeView: View
+                 }
                  .tabViewStyle(.page(indexDisplayMode: .never))
  
++                if !isRed
++                {
++                    Rectangle()
++                        .fill(KeywayPalette.hairline)
++                        .frame(height: 0.5)
++                }
++
                  bottomBar
 -                    .padding(.horizontal, 16)
 -                    .padding(.bottom, 8)
 +                    .frame(maxWidth: isPad ? 1080 : .infinity)
 +                    .padding(.horizontal, isPad ? 24 : 16)
-+                    .padding(.bottom, isPad ? 14 : 8)
++                    .padding(.top, isRed ? 0 : 10)
++                    .padding(.bottom, isPad ? 14 : (isRed ? 8 : 12))
              }
              .onChange(of: model.selectedPage) { page in
                  if page == 1 {
-@@ -86,7 +102,7 @@ struct KeywayHomeView: View
+@@ -86,7 +110,7 @@ struct KeywayHomeView: View
                  expandedOverlay(expanded)
              }
          }
 -        .preferredColorScheme(.dark)
-+        .preferredColorScheme(isRed ? ColorScheme.dark : nil)
++        .preferredColorScheme(isRed ? ColorScheme.dark : ColorScheme.light)
      }
  
      private var expandedItem: KeywayHomeModel.AppItem?
-@@ -102,16 +118,16 @@ struct KeywayHomeView: View
+@@ -102,28 +126,49 @@ struct KeywayHomeView: View
          VStack(spacing: 0)
          {
              titleRow
@@ -85884,23 +85906,44 @@ index 1c51e2e..1ec8a60 100644
                      .padding(.top, 12)
                      .transition(.opacity.combined(with: .move(edge: .top)))
              }
-@@ -119,11 +135,13 @@ struct KeywayHomeView: View
+ 
              ScrollView(showsIndicators: false)
              {
-                 columns
+-                columns
 -                    .padding(.horizontal, 16)
 -                    .padding(.top, 18)
-+                    .padding(.horizontal, isPad ? 24 : 16)
-+                    .padding(.top, isPad ? 22 : 18)
-                     .padding(.bottom, 24)
+-                    .padding(.bottom, 24)
++                Group
++                {
++                    if isRed || isPad
++                    {
++                        columns
++                    }
++                    else
++                    {
++                        cleanStackedColumns
++                    }
++                }
++                .padding(.horizontal, isPad ? 24 : 16)
++                .padding(.top, isPad ? 22 : 16)
++                .padding(.bottom, 24)
              }
          }
 +        .frame(maxWidth: isPad ? 1080 : .infinity)
 +        .frame(maxWidth: .infinity)
++    }
++
++    private var cleanStackedColumns: some View
++    {
++        VStack(alignment: .leading, spacing: 24)
++        {
++            column(title: "Active", items: model.active, emptyText: "No active apps.\nTap + Add to sideload one.")
++            column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive.\nDeactivated apps keep their files here.")
++        }
      }
  
      private var appIDsPage: some View
-@@ -133,8 +151,8 @@ struct KeywayHomeView: View
+@@ -133,8 +178,8 @@ struct KeywayHomeView: View
              HStack(alignment: .center, spacing: 10)
              {
                  Text("App IDs")
@@ -85911,7 +85954,7 @@ index 1c51e2e..1ec8a60 100644
                      .lineLimit(1)
                      .minimumScaleFactor(0.7)
  
-@@ -161,16 +179,16 @@ struct KeywayHomeView: View
+@@ -161,16 +206,16 @@ struct KeywayHomeView: View
                          .overlay(Capsule().stroke(keywayRed.opacity(0.5), lineWidth: 1))
                  }
              }
@@ -85933,7 +85976,7 @@ index 1c51e2e..1ec8a60 100644
                  .padding(.top, 6)
  
              ScrollView(showsIndicators: false)
-@@ -187,7 +205,7 @@ struct KeywayHomeView: View
+@@ -187,7 +232,7 @@ struct KeywayHomeView: View
                      {
                          Text("No App IDs yet.\nThey show up here once Keyway registers apps with Apple.")
                              .font(.system(size: 13, weight: .medium))
@@ -85942,7 +85985,7 @@ index 1c51e2e..1ec8a60 100644
                              .multilineTextAlignment(.center)
                              .frame(maxWidth: .infinity)
                              .padding(.top, 50)
-@@ -202,11 +220,11 @@ struct KeywayHomeView: View
+@@ -202,11 +247,11 @@ struct KeywayHomeView: View
                                  {
                                      Text(appID.name)
                                          .font(.system(size: 15, weight: .semibold))
@@ -85956,7 +85999,7 @@ index 1c51e2e..1ec8a60 100644
                                          .lineLimit(1)
                                          .truncationMode(.middle)
                                  }
-@@ -221,16 +239,18 @@ struct KeywayHomeView: View
+@@ -221,16 +266,18 @@ struct KeywayHomeView: View
                              }
                              .padding(.horizontal, 14)
                              .padding(.vertical, 12)
@@ -85978,7 +86021,7 @@ index 1c51e2e..1ec8a60 100644
      }
  
      private var bypassPage: some View
-@@ -238,12 +258,12 @@ struct KeywayHomeView: View
+@@ -238,12 +285,12 @@ struct KeywayHomeView: View
          VStack(alignment: .leading, spacing: 0)
          {
              Text("Bypass 3 App Limit")
@@ -85995,7 +86038,7 @@ index 1c51e2e..1ec8a60 100644
  
              ScrollView(showsIndicators: false)
              {
-@@ -253,36 +273,89 @@ struct KeywayHomeView: View
+@@ -253,36 +300,89 @@ struct KeywayHomeView: View
                      {
                          HStack(spacing: 12)
                          {
@@ -86016,21 +86059,16 @@ index 1c51e2e..1ec8a60 100644
                                      .font(.system(size: 12, weight: .medium))
 -                                    .foregroundColor(Color.white.opacity(0.5))
 +                                    .foregroundColor(KeywayPalette.secondaryText)
-                             }
-                         }
- 
--                        VStack(alignment: .leading, spacing: 10)
++                            }
++                        }
++
 +                        Text(model.bypassManager.detailText)
 +                            .font(.system(size: 13, weight: .medium))
 +                            .foregroundColor(KeywayPalette.secondaryText)
 +                            .fixedSize(horizontal: false, vertical: true)
 +
 +                        if model.bypassManager.isRunning || model.bypassManager.phase != .idle
-                         {
--                            bypassStep(1, "Install lara-f2 (signed with your Apple ID).")
--                            bypassStep(2, "Open lara-f2 → Run Exploit → Initialize System.")
--                            bypassStep(3, "Tap the lara logo → Apps → 3-App Bypass → Bypass.")
--                            bypassStep(4, "Turn on Disable App Limit below, then install away.")
++                        {
 +                            HStack(spacing: 8)
 +                            {
 +                                if model.bypassManager.isRunning
@@ -86043,12 +86081,16 @@ index 1c51e2e..1ec8a60 100644
 +                                    .font(.system(size: 12, weight: .semibold))
 +                                    .foregroundColor(keywayRed)
 +                                    .fixedSize(horizontal: false, vertical: true)
-+                            }
+                             }
                          }
  
--                        SwiftUI.Button(action: { model.onOpenLaraF2() })
+-                        VStack(alignment: .leading, spacing: 10)
 +                        if !model.bypassManager.results.isEmpty
-+                        {
+                         {
+-                            bypassStep(1, "Install lara-f2 (signed with your Apple ID).")
+-                            bypassStep(2, "Open lara-f2 → Run Exploit → Initialize System.")
+-                            bypassStep(3, "Tap the lara logo → Apps → 3-App Bypass → Bypass.")
+-                            bypassStep(4, "Turn on Disable App Limit below, then install away.")
 +                            VStack(alignment: .leading, spacing: 8)
 +                            {
 +                                ForEach(model.bypassManager.results) { item in
@@ -86074,8 +86116,9 @@ index 1c51e2e..1ec8a60 100644
 +                            .frame(maxWidth: .infinity, alignment: .leading)
 +                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(KeywayPalette.card))
 +                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(KeywayPalette.cardStroke, lineWidth: 0.8))
-+                        }
-+
+                         }
+ 
+-                        SwiftUI.Button(action: { model.onOpenLaraF2() })
 +                        SwiftUI.Button(action: { model.bypassManager.run() })
                          {
                              HStack(spacing: 8)
@@ -86097,7 +86140,7 @@ index 1c51e2e..1ec8a60 100644
                              }
                              .foregroundColor(.white)
                              .frame(maxWidth: .infinity)
-@@ -290,10 +363,11 @@ struct KeywayHomeView: View
+@@ -290,10 +390,11 @@ struct KeywayHomeView: View
                              .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.55), interactive: true)
                          }
                          .buttonStyle(.plain)
@@ -86110,7 +86153,7 @@ index 1c51e2e..1ec8a60 100644
  
                      VStack(alignment: .leading, spacing: 10)
                      {
-@@ -303,10 +377,10 @@ struct KeywayHomeView: View
+@@ -303,10 +404,10 @@ struct KeywayHomeView: View
                              {
                                  Text("Disable App Limit")
                                      .font(.system(size: 16, weight: .bold))
@@ -86123,7 +86166,7 @@ index 1c51e2e..1ec8a60 100644
                              }
                              Spacer(minLength: 0)
                              Toggle("", isOn: Binding(
-@@ -317,43 +391,29 @@ struct KeywayHomeView: View
+@@ -317,43 +418,29 @@ struct KeywayHomeView: View
                              .tint(keywayRed)
                          }
  
@@ -86176,7 +86219,33 @@ index 1c51e2e..1ec8a60 100644
      }
  
      private func selectPage(_ page: Int)
-@@ -413,7 +473,7 @@ struct KeywayHomeView: View
+@@ -382,11 +469,11 @@ struct KeywayHomeView: View
+                     {
+                         Image(systemName: "plus").font(.system(size: 13, weight: .heavy))
+                     }
+-                    Text("ADD").font(.system(size: 14, weight: .heavy)).kerning(0.6)
++                    Text(isRed ? "ADD" : "Add").font(.system(size: 14, weight: isRed ? .heavy : .semibold)).kerning(isRed ? 0.6 : 0)
+                 }
+                 .foregroundColor(.white)
+                 .padding(.horizontal, 16)
+-                .frame(height: 42)
++                .frame(height: isRed ? 42 : 40)
+                 .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.45), interactive: true)
+             }
+             .buttonStyle(.plain)
+@@ -401,9 +488,9 @@ struct KeywayHomeView: View
+                     {
+                         Image(systemName: "escape")
+                             .font(.system(size: 16, weight: .bold))
+-                            .foregroundColor(.white)
++                            .foregroundColor(isRed ? .white : KeywayPalette.primaryText)
+                             .frame(width: 44, height: 44)
+-                            .keywayGlass(in: Circle(), tint: keywayRed.opacity(0.35), interactive: true)
++                            .keywayGlass(in: Circle(), tint: isRed ? keywayRed.opacity(0.35) : nil, interactive: true)
+                     }
+                     .buttonStyle(.plain)
+                     .accessibilityLabel("Back to LiveContainer")
+@@ -413,7 +500,7 @@ struct KeywayHomeView: View
                  {
                      Image(systemName: "gearshape.fill")
                          .font(.system(size: 17, weight: .semibold))
@@ -86185,7 +86254,7 @@ index 1c51e2e..1ec8a60 100644
                          .frame(width: 44, height: 44)
                          .keywayGlass(in: Circle(), interactive: true)
                  }
-@@ -433,7 +493,7 @@ struct KeywayHomeView: View
+@@ -433,7 +520,7 @@ struct KeywayHomeView: View
              {
                  Text(label)
                      .font(.system(size: 13, weight: .semibold))
@@ -86194,7 +86263,7 @@ index 1c51e2e..1ec8a60 100644
                      .lineLimit(1)
                      .truncationMode(.middle)
                  Spacer(minLength: 0)
-@@ -447,7 +507,7 @@ struct KeywayHomeView: View
+@@ -447,25 +534,25 @@ struct KeywayHomeView: View
                  ZStack(alignment: .leading)
                  {
                      Capsule()
@@ -86203,7 +86272,10 @@ index 1c51e2e..1ec8a60 100644
                      Capsule()
                          .fill(
                              LinearGradient(
-@@ -457,15 +517,15 @@ struct KeywayHomeView: View
+-                                colors: [keywayRed, Color(red: 1.0, green: 0.42, blue: 0.32)],
++                                colors: isRed ? [keywayRed, Color(red: 1.0, green: 0.42, blue: 0.32)] : [keywayRed, keywayRed],
+                                 startPoint: .leading,
+                                 endPoint: .trailing
                              )
                          )
                          .frame(width: max(10, geo.size.width * CGFloat(clamped)))
@@ -86222,18 +86294,60 @@ index 1c51e2e..1ec8a60 100644
          .animation(.easeInOut(duration: 0.2), value: clamped)
      }
  
-@@ -474,8 +534,8 @@ struct KeywayHomeView: View
+@@ -473,9 +560,9 @@ struct KeywayHomeView: View
+     {
          HStack(alignment: .center, spacing: 10)
          {
-             Text("Sideloaded Apps")
+-            Text("Sideloaded Apps")
 -                .font(.system(size: 33, weight: .heavy))
 -                .foregroundColor(.white)
-+                .font(.system(size: isPad ? (isRed ? 38 : 34) : (isRed ? 33 : 30), weight: isRed ? .heavy : .bold))
++            Text(isRed ? "Sideloaded Apps" : "My Apps")
++                .font(.system(size: isPad ? (isRed ? 38 : 34) : (isRed ? 33 : 32), weight: isRed ? .heavy : .bold))
 +                .foregroundColor(KeywayPalette.primaryText)
                  .lineLimit(1)
                  .minimumScaleFactor(0.7)
  
-@@ -517,23 +577,25 @@ struct KeywayHomeView: View
+@@ -490,26 +577,31 @@ struct KeywayHomeView: View
+             Spacer()
+             SwiftUI.Button(action: { model.onRefreshAll() })
+             {
+-                HStack(spacing: 8)
++                HStack(spacing: 7)
+                 {
+                     if model.isRefreshing
+                     {
+-                        ProgressView().progressViewStyle(CircularProgressViewStyle(tint: .white)).scaleEffect(0.75)
++                        ProgressView()
++                            .progressViewStyle(CircularProgressViewStyle(tint: isRed ? .white : KeywayPalette.primaryText))
++                            .scaleEffect(0.75)
+                     }
+                     else
+                     {
+                         Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .bold))
+                     }
+-                    Text("Refresh All").font(.system(size: 15, weight: .semibold))
++                    Text("Refresh All").font(.system(size: isRed ? 15 : 14, weight: .semibold))
+                 }
+-                .foregroundColor(.white)
+-                .padding(.horizontal, 18)
+-                .frame(height: 40)
+-                .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.5), interactive: true)
++                .foregroundColor(isRed ? .white : KeywayPalette.primaryText)
++                .padding(.horizontal, isRed ? 18 : 14)
++                .frame(height: isRed ? 40 : 36)
++                .keywayGlass(in: Capsule(), tint: isRed ? keywayRed.opacity(0.5) : nil, interactive: true)
+             }
+             .buttonStyle(.plain)
+             .disabled(model.isRefreshing)
+-            Spacer()
++            if isRed
++            {
++                Spacer()
++            }
+         }
+     }
+ 
+@@ -517,23 +609,25 @@ struct KeywayHomeView: View
  
      private var columns: some View
      {
@@ -86250,7 +86364,7 @@ index 1c51e2e..1ec8a60 100644
 -                        colors: [keywayRed.opacity(0.08), keywayRed.opacity(0.95), keywayRed.opacity(0.08)],
 +                        colors: isRed
 +                            ? [keywayRed.opacity(0.08), keywayRed.opacity(0.95), keywayRed.opacity(0.08)]
-+                            : [Color(uiColor: .separator).opacity(0.0), Color(uiColor: .separator), Color(uiColor: .separator).opacity(0.0)],
++                            : [KeywayPalette.hairline.opacity(0.0), KeywayPalette.hairline, KeywayPalette.hairline.opacity(0.0)],
                          startPoint: .top,
                          endPoint: .bottom
                      )
@@ -86265,7 +86379,7 @@ index 1c51e2e..1ec8a60 100644
  
              column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive\nDeactivated apps keep their files here")
                  .frame(maxWidth: .infinity, alignment: .topLeading)
-@@ -543,13 +605,13 @@ struct KeywayHomeView: View
+@@ -543,32 +637,41 @@ struct KeywayHomeView: View
  
      private func column(title: String, items: [KeywayHomeModel.AppItem], emptyText: String) -> some View
      {
@@ -86277,12 +86391,34 @@ index 1c51e2e..1ec8a60 100644
                  Text(title)
 -                    .font(.system(size: 20, weight: .bold))
 -                    .foregroundColor(.white)
-+                    .font(.system(size: isPad ? 23 : 20, weight: isRed ? .bold : .semibold))
+-                Text("\(items.count)")
+-                    .font(.system(size: 12, weight: .bold))
+-                    .foregroundColor(keywayRed)
+-                    .padding(.horizontal, 7)
+-                    .frame(height: 20)
+-                    .background(Capsule().fill(keywayRed.opacity(0.14)))
++                    .font(.system(size: isPad ? (isRed ? 23 : 21) : (isRed ? 20 : 18), weight: .bold))
 +                    .foregroundColor(KeywayPalette.primaryText)
-                 Text("\(items.count)")
-                     .font(.system(size: 12, weight: .bold))
-                     .foregroundColor(keywayRed)
-@@ -563,12 +625,12 @@ struct KeywayHomeView: View
++                if isRed
++                {
++                    Text("\(items.count)")
++                        .font(.system(size: 12, weight: .bold))
++                        .foregroundColor(keywayRed)
++                        .padding(.horizontal, 7)
++                        .frame(height: 20)
++                        .background(Capsule().fill(keywayRed.opacity(0.14)))
++                }
++                else
++                {
++                    Text("\(items.count)")
++                        .font(.system(size: 14, weight: .semibold))
++                        .foregroundColor(KeywayPalette.tertiaryText)
++                }
+             }
+-            .padding(.bottom, 2)
++            .padding(.bottom, isRed ? 2 : 0)
+ 
+             if items.isEmpty
              {
                  Text(emptyText)
                      .font(.system(size: 12, weight: .medium))
@@ -86293,11 +86429,11 @@ index 1c51e2e..1ec8a60 100644
                      .padding(14)
                      .frame(maxWidth: .infinity, alignment: .leading)
 -                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
-+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(isRed ? Color.white.opacity(0.12) : Color(uiColor: .separator).opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
++                    .background(RoundedRectangle(cornerRadius: isRed ? 18 : 16, style: .continuous).stroke(isRed ? Color.white.opacity(0.12) : KeywayPalette.cardStroke, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
              }
              else
              {
-@@ -590,44 +652,81 @@ struct KeywayHomeView: View
+@@ -590,44 +693,117 @@ struct KeywayHomeView: View
              }
          })
          {
@@ -86305,7 +86441,7 @@ index 1c51e2e..1ec8a60 100644
 +            Group
              {
 -                HStack(alignment: .top)
-+                if isPad
++                if !isRed
                  {
 -                    appIcon(item.icon, size: 46, radius: 12)
 -                    Spacer(minLength: 0)
@@ -86313,8 +86449,48 @@ index 1c51e2e..1ec8a60 100644
 +                    HStack(alignment: .center, spacing: 12)
                      {
 -                        Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
-+                        appIcon(item.icon, size: 52, radius: 13)
++                        appIcon(item.icon, size: 46, radius: 11)
 +
++                        VStack(alignment: .leading, spacing: 2)
++                        {
++                            Text(item.name)
++                                .font(.system(size: 16, weight: .semibold))
++                                .foregroundColor(KeywayPalette.primaryText)
++                                .lineLimit(1)
++                                .minimumScaleFactor(0.7)
++
++                            Text(statusText(for: item))
++                                .font(.system(size: 13, weight: .medium))
++                                .foregroundColor(item.isActive ? KeywayPalette.secondaryText : KeywayPalette.tertiaryText)
++                                .lineLimit(1)
++                                .minimumScaleFactor(0.75)
++                        }
++
++                        Spacer(minLength: 0)
++
++                        if item.hasUpdate
++                        {
++                            Circle().fill(keywayRed).frame(width: 8, height: 8)
++                        }
++
++                        Image(systemName: "chevron.right")
++                            .font(.system(size: 12, weight: .semibold))
++                            .foregroundColor(KeywayPalette.tertiaryText)
+                     }
+                 }
++                else if isPad
++                {
++                    HStack(alignment: .center, spacing: 12)
++                    {
++                        appIcon(item.icon, size: 52, radius: 13)
+ 
+-                Text(item.name)
+-                    .font(.system(size: 15, weight: .semibold))
+-                    .foregroundColor(.white)
+-                    .lineLimit(2)
+-                    .minimumScaleFactor(0.55)
+-                    .multilineTextAlignment(.leading)
+-                    .fixedSize(horizontal: false, vertical: true)
 +                        VStack(alignment: .leading, spacing: 4)
 +                        {
 +                            Text(item.name)
@@ -86331,15 +86507,20 @@ index 1c51e2e..1ec8a60 100644
 +                                .lineLimit(1)
 +                                .minimumScaleFactor(0.7)
 +                        }
-+
+ 
+-                Text(statusText(for: item))
+-                    .font(.system(size: 12, weight: .semibold))
+-                    .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : Color.white.opacity(0.55))
+-                    .lineLimit(1)
+-                    .minimumScaleFactor(0.65)
 +                        Spacer(minLength: 0)
 +
 +                        if item.hasUpdate
 +                        {
 +                            Circle().fill(keywayRed).frame(width: 9, height: 9)
 +                        }
-                     }
-                 }
++                    }
++                }
 +                else
 +                {
 +                    VStack(alignment: .leading, spacing: 9)
@@ -86353,14 +86534,7 @@ index 1c51e2e..1ec8a60 100644
 +                                Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
 +                            }
 +                        }
- 
--                Text(item.name)
--                    .font(.system(size: 15, weight: .semibold))
--                    .foregroundColor(.white)
--                    .lineLimit(2)
--                    .minimumScaleFactor(0.55)
--                    .multilineTextAlignment(.leading)
--                    .fixedSize(horizontal: false, vertical: true)
++
 +                        Text(item.name)
 +                            .font(.system(size: 15, weight: .semibold))
 +                            .foregroundColor(KeywayPalette.primaryText)
@@ -86368,12 +86542,7 @@ index 1c51e2e..1ec8a60 100644
 +                            .minimumScaleFactor(0.55)
 +                            .multilineTextAlignment(.leading)
 +                            .fixedSize(horizontal: false, vertical: true)
- 
--                Text(statusText(for: item))
--                    .font(.system(size: 12, weight: .semibold))
--                    .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : Color.white.opacity(0.55))
--                    .lineLimit(1)
--                    .minimumScaleFactor(0.65)
++
 +                        Text(statusText(for: item))
 +                            .font(.system(size: 12, weight: .semibold))
 +                            .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : KeywayPalette.secondaryText)
@@ -86383,17 +86552,22 @@ index 1c51e2e..1ec8a60 100644
 +                }
              }
 -            .padding(12)
-+            .padding(isPad ? 14 : 12)
++            .padding(isRed ? (isPad ? 14 : 12) : 12)
              .frame(maxWidth: .infinity, alignment: .leading)
              .background(
-                 RoundedRectangle(cornerRadius: 22, style: .continuous)
+-                RoundedRectangle(cornerRadius: 22, style: .continuous)
 -                    .fill(Color.black)
++                RoundedRectangle(cornerRadius: isRed ? 22 : 16, style: .continuous)
 +                    .fill(KeywayPalette.card)
              )
              .overlay(
-                 RoundedRectangle(cornerRadius: 22, style: .continuous)
+-                RoundedRectangle(cornerRadius: 22, style: .continuous)
 -                    .stroke(keywayRed.opacity(item.isActive ? 0.9 : 0.45), lineWidth: item.isActive ? 1.6 : 1.1)
-+                    .stroke(isRed ? keywayRed.opacity(item.isActive ? 0.9 : 0.45) : (item.isActive ? KeywayPalette.activeCardStroke : KeywayPalette.cardStroke), lineWidth: isRed ? (item.isActive ? 1.6 : 1.1) : 0.8)
++                RoundedRectangle(cornerRadius: isRed ? 22 : 16, style: .continuous)
++                    .stroke(
++                        isRed ? keywayRed.opacity(item.isActive ? 0.9 : 0.45) : KeywayPalette.cardStroke,
++                        lineWidth: isRed ? (item.isActive ? 1.6 : 1.1) : 1
++                    )
              )
 -            .shadow(color: keywayRed.opacity(item.isActive ? 0.55 : 0.25), radius: item.isActive ? 9 : 6, x: 0, y: 0)
 -            .shadow(color: keywayRed.opacity(item.isActive ? 0.3 : 0.12), radius: item.isActive ? 18 : 12, x: 0, y: 0)
@@ -86402,7 +86576,7 @@ index 1c51e2e..1ec8a60 100644
          }
          .buttonStyle(.plain)
          .opacity(isExpanded ? 0.001 : 1)
-@@ -655,14 +754,14 @@ struct KeywayHomeView: View
+@@ -655,14 +831,14 @@ struct KeywayHomeView: View
                  .aspectRatio(contentMode: .fill)
                  .frame(width: size, height: size)
                  .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -86420,7 +86594,7 @@ index 1c51e2e..1ec8a60 100644
          }
      }
  
-@@ -673,7 +772,7 @@ struct KeywayHomeView: View
+@@ -673,7 +849,7 @@ struct KeywayHomeView: View
          ZStack
          {
              Rectangle()
@@ -86429,16 +86603,18 @@ index 1c51e2e..1ec8a60 100644
                  .ignoresSafeArea()
                  .contentShape(Rectangle())
                  .onTapGesture { closeExpanded() }
-@@ -688,7 +787,7 @@ struct KeywayHomeView: View
+@@ -687,8 +863,8 @@ struct KeywayHomeView: View
+                     VStack(alignment: .leading, spacing: 5)
                      {
                          Text(item.name)
-                             .font(.system(size: 22, weight: .heavy))
+-                            .font(.system(size: 22, weight: .heavy))
 -                            .foregroundColor(.white)
++                            .font(.system(size: 22, weight: isRed ? .heavy : .bold))
 +                            .foregroundColor(KeywayPalette.primaryText)
                              .lineLimit(2)
                              .minimumScaleFactor(0.55)
                              .multilineTextAlignment(.leading)
-@@ -699,7 +798,7 @@ struct KeywayHomeView: View
+@@ -699,7 +875,7 @@ struct KeywayHomeView: View
  
                          Text(item.id)
                              .font(.system(size: 11, weight: .regular))
@@ -86447,7 +86623,7 @@ index 1c51e2e..1ec8a60 100644
                              .lineLimit(1)
                              .truncationMode(.middle)
                      }
-@@ -710,7 +809,7 @@ struct KeywayHomeView: View
+@@ -710,21 +886,28 @@ struct KeywayHomeView: View
                      {
                          Image(systemName: "xmark")
                              .font(.system(size: 12, weight: .bold))
@@ -86456,7 +86632,22 @@ index 1c51e2e..1ec8a60 100644
                              .frame(width: 34, height: 34)
                              .keywayGlass(in: Circle(), interactive: true)
                      }
-@@ -724,7 +823,7 @@ struct KeywayHomeView: View
+                     .buttonStyle(.plain)
+                 }
+ 
+-                LinearGradient(colors: [keywayRed.opacity(0.8), keywayRed.opacity(0.0)], startPoint: .leading, endPoint: .trailing)
+-                    .frame(height: 1)
++                if isRed
++                {
++                    LinearGradient(colors: [keywayRed.opacity(0.8), keywayRed.opacity(0.0)], startPoint: .leading, endPoint: .trailing)
++                        .frame(height: 1)
++                }
++                else
++                {
++                    Rectangle().fill(KeywayPalette.hairline).frame(height: 0.5)
++                }
+ 
+                 if item.isActive, let expiration = item.expirationDate
                  {
                      Text("Expires \(expiration.formatted(date: .abbreviated, time: .shortened))")
                          .font(.system(size: 12, weight: .medium))
@@ -86465,7 +86656,7 @@ index 1c51e2e..1ec8a60 100644
                  }
  
                  if item.isActive
-@@ -747,7 +846,7 @@ struct KeywayHomeView: View
+@@ -747,7 +930,7 @@ struct KeywayHomeView: View
                      {
                          Text("Remove from device")
                              .font(.system(size: 12, weight: .semibold))
@@ -86474,7 +86665,7 @@ index 1c51e2e..1ec8a60 100644
                              .frame(maxWidth: .infinity)
                              .frame(height: 34)
                      }
-@@ -768,15 +867,15 @@ struct KeywayHomeView: View
+@@ -768,15 +951,15 @@ struct KeywayHomeView: View
                      }
                  }
              }
@@ -86483,20 +86674,21 @@ index 1c51e2e..1ec8a60 100644
 +            .padding(isPad ? 24 : 20)
 +            .frame(maxWidth: isPad ? 480 : 360)
              .keywayGlass(
-                 in: RoundedRectangle(cornerRadius: 32, style: .continuous),
+-                in: RoundedRectangle(cornerRadius: 32, style: .continuous),
 -                tint: keywayRed.opacity(0.16)
++                in: RoundedRectangle(cornerRadius: isRed ? 32 : 26, style: .continuous),
 +                tint: isRed ? keywayRed.opacity(0.16) : nil
              )
 -            .shadow(color: keywayRed.opacity(0.22), radius: 30, x: 0, y: 10)
 -            .shadow(color: Color.black.opacity(0.55), radius: 22, x: 0, y: 10)
 -            .padding(.horizontal, 22)
 +            .shadow(color: isRed ? keywayRed.opacity(0.22) : Color.clear, radius: 30, x: 0, y: 10)
-+            .shadow(color: Color.black.opacity(isRed ? 0.55 : 0.18), radius: 22, x: 0, y: 10)
++            .shadow(color: Color.black.opacity(isRed ? 0.55 : 0.14), radius: 22, x: 0, y: 10)
 +            .padding(.horizontal, isPad ? 40 : 22)
              .matchedGeometryEffect(id: "kcard-\(item.id)", in: cardNamespace)
              .transition(.opacity)
          }
-@@ -800,7 +899,7 @@ struct KeywayHomeView: View
+@@ -800,7 +983,7 @@ struct KeywayHomeView: View
                  Image(systemName: systemImage).font(.system(size: 12, weight: .bold))
                  Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
              }
@@ -86505,7 +86697,7 @@ index 1c51e2e..1ec8a60 100644
              .frame(maxWidth: .infinity)
              .frame(height: 44)
              .keywayGlass(in: Capsule(), tint: primary ? (tint ?? keywayRed).opacity(0.62) : nil, interactive: true)
-@@ -818,12 +917,12 @@ struct KeywayHomeView: View
+@@ -818,18 +1001,18 @@ struct KeywayHomeView: View
              {
                  Image(systemName: "line.3.horizontal")
                      .font(.system(size: 21, weight: .bold))
@@ -86520,24 +86712,54 @@ index 1c51e2e..1ec8a60 100644
  
              HStack(spacing: 6)
              {
-@@ -843,22 +942,22 @@ struct KeywayHomeView: View
+-                segmentPill("My apps", page: 0, fontSize: 13, weight: .bold, horizontalPadding: 12)
+-                segmentPill("App IDs", page: 1, fontSize: 13, weight: .semibold, horizontalPadding: 11)
+-                segmentPill("bypass 3 app limit", page: 2, fontSize: 12, weight: .semibold, horizontalPadding: 11, minScale: 0.7)
++                segmentPill(isRed ? "My apps" : "My Apps", page: 0, fontSize: isRed ? 13 : 14, weight: .bold, horizontalPadding: isRed ? 12 : 14)
++                segmentPill("App IDs", page: 1, fontSize: isRed ? 13 : 14, weight: .semibold, horizontalPadding: isRed ? 11 : 14)
++                segmentPill(isRed ? "bypass 3 app limit" : "Bypass", page: 2, fontSize: isRed ? 12 : 14, weight: .semibold, horizontalPadding: isRed ? 11 : 14, minScale: 0.7)
+             }
+ 
+             Spacer(minLength: 0)
+@@ -843,26 +1026,41 @@ struct KeywayHomeView: View
          {
              if selected
              {
 -                // Selected: keeps the red outlined look (dark red fill + red ring).
-+                // Keyway Red: maroon fill + red ring. Clean: soft accent tint + accent label.
-                 Text(title)
-                     .font(.system(size: fontSize, weight: weight))
+-                Text(title)
+-                    .font(.system(size: fontSize, weight: weight))
 -                    .foregroundColor(.white)
-+                    .foregroundColor(isRed ? Color.white : keywayRed)
-                     .lineLimit(1)
-                     .minimumScaleFactor(minScale)
-                     .padding(.horizontal, horizontalPadding)
-                     .frame(height: 56)
+-                    .lineLimit(1)
+-                    .minimumScaleFactor(minScale)
+-                    .padding(.horizontal, horizontalPadding)
+-                    .frame(height: 56)
 -                    .background(Capsule().fill(keywayRed.opacity(0.32)))
 -                    .overlay(Capsule().stroke(keywayRed.opacity(0.85), lineWidth: 1))
-+                    .background(Capsule().fill(keywayRed.opacity(isRed ? 0.32 : 0.14)))
-+                    .overlay(Capsule().stroke(keywayRed.opacity(isRed ? 0.85 : 0.45), lineWidth: 1))
++                if isRed
++                {
++                    // Keyway Red: maroon fill + red ring.
++                    Text(title)
++                        .font(.system(size: fontSize, weight: weight))
++                        .foregroundColor(.white)
++                        .lineLimit(1)
++                        .minimumScaleFactor(minScale)
++                        .padding(.horizontal, horizontalPadding)
++                        .frame(height: 56)
++                        .background(Capsule().fill(keywayRed.opacity(0.32)))
++                        .overlay(Capsule().stroke(keywayRed.opacity(0.85), lineWidth: 1))
++                }
++                else
++                {
++                    // Clean: solid accent pill, white label.
++                    Text(title)
++                        .font(.system(size: fontSize, weight: weight))
++                        .foregroundColor(.white)
++                        .lineLimit(1)
++                        .minimumScaleFactor(minScale)
++                        .padding(.horizontal, horizontalPadding + 2)
++                        .frame(height: 48)
++                        .background(Capsule().fill(keywayRed))
++                }
              }
              else
              {
@@ -86548,6 +86770,11 @@ index 1c51e2e..1ec8a60 100644
                      .lineLimit(1)
                      .minimumScaleFactor(minScale)
                      .padding(.horizontal, horizontalPadding)
+-                    .frame(height: 56)
++                    .frame(height: isRed ? 56 : 46)
+                     .keywayGlass(in: Capsule(), interactive: true)
+             }
+         }
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 index 736236d..9f98d27 100644
 --- a/SideStore/Views/Keyway/KeywayHomeViewController.swift
@@ -86751,10 +86978,10 @@ index bcae66b..4988c82 100644
  
 diff --git a/SideStore/Views/Keyway/KeywayTheme.swift b/SideStore/Views/Keyway/KeywayTheme.swift
 new file mode 100644
-index 0000000..cded9cd
+index 0000000..dcf3691
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayTheme.swift
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,82 @@
 +//
 +//  KeywayTheme.swift
 +//  Keyway
@@ -86787,8 +87014,8 @@ index 0000000..cded9cd
 +    {
 +        switch self
 +        {
-+        case .clean: return "Native iOS look that follows Light/Dark, with neutral cards and a red accent."
-+        case .keywayRed: return "OLED black, glowing red cards and glass controls, always dark."
++        case .clean: return "White and black, minimal and native. The default Keyway look."
++        case .keywayRed: return "The original OLED black + red glow + glass look, always dark."
 +        }
 +    }
 +
@@ -86812,75 +87039,28 @@ index 0000000..cded9cd
 +    static var accent: Color
 +    {
 +        // Always follows ThemeManager.primaryColor, so changing the theme colour in Settings
-+        // recolours the Keyway home cards, pills and buttons too (Keyway Red defaults to #FF2B2B).
++        // recolours the Keyway home cards, pills and buttons too.
 +        Color(uiColor: ThemeManager.shared.primaryColor)
 +    }
 +
-+    static var background: Color
-+    {
-+        isRed ? Color.black : Color(uiColor: .systemGroupedBackground)
-+    }
++    // Clean: pure white field, black type, hairline borders. Keyway Red: OLED black + red glow.
++    static var background: Color { isRed ? Color.black : Color.white }
++    static var card: Color { isRed ? Color.black : Color.white }
++    static var cardInset: Color { isRed ? Color.black : Color(red: 0.965, green: 0.965, blue: 0.972) }
++    static var controlFill: Color { isRed ? Color(red: 0.075, green: 0.075, blue: 0.085) : Color.white }
 +
-+    static var card: Color
-+    {
-+        isRed ? Color.black : Color(uiColor: .secondarySystemGroupedBackground)
-+    }
++    static var primaryText: Color { isRed ? Color.white : Color(red: 0.067, green: 0.067, blue: 0.075) }
++    static var secondaryText: Color { isRed ? Color.white.opacity(0.62) : Color(red: 0.42, green: 0.42, blue: 0.45) }
++    static var tertiaryText: Color { isRed ? Color.white.opacity(0.42) : Color(red: 0.60, green: 0.60, blue: 0.63) }
 +
-+    static var cardInset: Color
-+    {
-+        isRed ? Color.black : Color(uiColor: .tertiarySystemGroupedBackground)
-+    }
-+
-+    static var controlFill: Color
-+    {
-+        isRed ? Color(red: 0.075, green: 0.075, blue: 0.085) : Color(uiColor: .secondarySystemGroupedBackground)
-+    }
-+
-+    static var primaryText: Color
-+    {
-+        isRed ? Color.white : Color(uiColor: .label)
-+    }
-+
-+    static var secondaryText: Color
-+    {
-+        isRed ? Color.white.opacity(0.62) : Color(uiColor: .secondaryLabel)
-+    }
-+
-+    static var tertiaryText: Color
-+    {
-+        isRed ? Color.white.opacity(0.42) : Color(uiColor: .tertiaryLabel)
-+    }
-+
-+    static var hairline: Color
-+    {
-+        isRed ? accent : Color(uiColor: .separator)
-+    }
-+
-+    static var cardStroke: Color
-+    {
-+        isRed ? accent.opacity(0.55) : Color(uiColor: .separator).opacity(0.55)
-+    }
-+
-+    static var activeCardStroke: Color
-+    {
-+        isRed ? accent.opacity(0.9) : Color(uiColor: .separator)
-+    }
-+
-+    static var warning: Color
-+    {
-+        Color(uiColor: .systemOrange)
-+    }
++    static var hairline: Color { isRed ? accent : Color(red: 0.89, green: 0.89, blue: 0.91) }
++    static var cardStroke: Color { isRed ? accent.opacity(0.55) : Color(red: 0.89, green: 0.89, blue: 0.91) }
++    static var activeCardStroke: Color { isRed ? accent.opacity(0.9) : Color(red: 0.82, green: 0.82, blue: 0.85) }
++    static var warning: Color { Color(uiColor: .systemOrange) }
 +
 +    // UIKit counterparts
-+    static var uiBackground: UIColor
-+    {
-+        isRed ? .black : .systemGroupedBackground
-+    }
-+
-+    static var uiCard: UIColor
-+    {
-+        isRed ? .black : .secondarySystemGroupedBackground
-+    }
++    static var uiBackground: UIColor { isRed ? .black : .white }
++    static var uiCard: UIColor { isRed ? .black : .white }
 +}
 +
 +#endif

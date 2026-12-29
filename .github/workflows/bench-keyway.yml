@@ -118,15 +118,15 @@ jobs:
           print('sign-in + failover markers OK')
           PY
           echo "AppIcon60x60@2x sha256=$(shasum -a 256 /tmp/icon60.png | awk '{print $1}')" | tee -a "$GITHUB_STEP_SUMMARY"
-          cp ss/SideStore.ipa Keyway-0.7.0-alpha6.ipa
-          sha256sum Keyway-0.7.0-alpha6.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp ss/SideStore.ipa Keyway-0.7.0-alpha7.ipa
+          sha256sum Keyway-0.7.0-alpha7.ipa | tee Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
           name: Keyway-ipa
           path: |
-            Keyway-0.7.0-alpha6.ipa
+            Keyway-0.7.0-alpha7.ipa
             Keyway.ipa.sha256
           if-no-files-found: error
 
@@ -268,15 +268,15 @@ jobs:
           print('SideStore dylib sha256:', hashlib.sha256(dylib).hexdigest())
           print('markers OK')
           PY
-          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-alpha6.ipa
-          sha256sum LiveContainer+Keyway-0.7.0-alpha6.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cp livecontainer/LiveContainer+SideStore.ipa ./LiveContainer+Keyway-0.7.0-alpha7.ipa
+          sha256sum LiveContainer+Keyway-0.7.0-alpha7.ipa | tee LiveContainer+Keyway.ipa.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload combined IPA
         uses: actions/upload-artifact@v7
         with:
           name: LiveContainer-Keyway-ipa
           path: |
-            LiveContainer+Keyway-0.7.0-alpha6.ipa
+            LiveContainer+Keyway-0.7.0-alpha7.ipa
             LiveContainer+Keyway.ipa.sha256
           if-no-files-found: error
 
