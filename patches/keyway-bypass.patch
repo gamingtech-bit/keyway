@@ -84967,10 +84967,10 @@ index 947370a..e9006e8 100644
          checkboxButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..8d3d868
+index 0000000..e3c6b6c
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,500 @@
+@@ -0,0 +1,590 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -85351,6 +85351,96 @@ index 0000000..8d3d868
 +        let key = "com.apple.installd.validatedByFreeProfile"
 +        var results: [KeywayAppPatchResult] = []
 +
++        // Some bundles carry `com.apple.installd.validatedByFreeProfile` in a protected xattr
++        // that refuses removexattr for mobile-uid callers even with owner/mode/flags cleared
++        // (EPERM, errno 1). Temporarily zero the uid/gid fields in our own ucred in place for the
++        // patch pass, then restore them before returning.
++        // ucred layout (iOS 26/27): cr_link 0x00, cr_ref 0x10, cr_uid 0x18, cr_ruid 0x1c,
++        // cr_svuid 0x20, cr_ngroups 0x24, cr_groups[16] 0x28..0x64, cr_rgid 0x68, cr_svgid 0x6c,
++        // cr_gmuid 0x70, cr_flags 0x74, cr_label 0x78.
++        let ourProc = ds_get_our_proc()
++        var elevatedUcred: UInt64 = 0
++        var credBackup: [(address: UInt64, value: UInt32)] = []
++        var labelBackup: (address: UInt64, value: UInt64)?
++        if ourProc != 0
++        {
++            // Same p_proc_ro->p_ucred path the sandbox escape uses.
++            let ourProcRo = lara_profile_preserve_ptr(ds_kread64(ourProc + 0x18))
++            var ourUcred = ourProcRo != 0 ? lara_profile_preserve_ptr(ds_kread64(ourProcRo + 0x30)) : 0
++            if !lara_profile_is_kptr(ourUcred)
++            {
++                ourUcred = sbx_ucredbyproc(ourProc)
++            }
++            if ourUcred != 0
++            {
++                let labelOffset: UInt64 = off_ucred_cr_label > 0 && off_ucred_cr_label <= 0x200
++                    ? UInt64(off_ucred_cr_label) : 0x78
++
++                // Also borrow launchd's MAC label (no sandbox) so a sandbox deny rule on another
++                // app's bundle cannot turn removexattr into EPERM. Restored in the defer below.
++                var launchdProc = "launchd".withCString { procbyname($0) }
++                if launchdProc == 0 { launchdProc = procbypid(1) }
++                if launchdProc != 0
++                {
++                    let launchdProcRo = lara_profile_preserve_ptr(ds_kread64(launchdProc + 0x18))
++                    if lara_profile_is_kptr(launchdProcRo)
++                    {
++                        let launchdUcred = lara_profile_preserve_ptr(ds_kread64(launchdProcRo + 0x30))
++                        if lara_profile_is_kptr(launchdUcred)
++                        {
++                            let launchdLabelRaw = ds_kread64(launchdUcred + labelOffset)
++                            let launchdLabel = lara_profile_preserve_ptr(launchdLabelRaw)
++                            if lara_profile_is_kptr(launchdLabel)
++                            {
++                                let ourLabelRaw = ds_kread64(ourUcred + labelOffset)
++                                labelBackup = (ourUcred + labelOffset, ourLabelRaw)
++                                ds_kwrite64(ourUcred + labelOffset, launchdLabelRaw)
++                            }
++                        }
++                    }
++                }
++
++                let uidOff = labelOffset - 0x60
++                let idOffsets: [UInt64] = [uidOff, uidOff + 4, uidOff + 8,
++                                           labelOffset - 0x10, labelOffset - 0x0c, labelOffset - 0x08]
++                    + (0..<16).map { uidOff + 0x10 + UInt64($0) * 4 }
++                for off in idOffsets where off + 4 <= labelOffset
++                {
++                    let address = ourUcred + off
++                    let old = ds_kread32(address)
++                    if old != 0
++                    {
++                        credBackup.append((address, old))
++                        ds_kwrite32_exact(address, 0)
++                    }
++                }
++                if getuid() == 0 && getgid() == 0
++                {
++                    elevatedUcred = ourUcred
++                }
++                else
++                {
++                    for entry in credBackup { ds_kwrite32_exact(entry.address, entry.value) }
++                    credBackup.removeAll()
++                    if let backup = labelBackup
++                    {
++                        ds_kwrite64(backup.address, backup.value)
++                        labelBackup = nil
++                    }
++                }
++            }
++        }
++        defer {
++            if let labelBackup
++            {
++                ds_kwrite64(labelBackup.address, labelBackup.value)
++            }
++            if elevatedUcred != 0
++            {
++                for entry in credBackup { ds_kwrite32_exact(entry.address, entry.value) }
++            }
++        }
++
 +        for (index, bundlePath) in bundles.enumerated()
 +        {
 +            await progress(index + 1, bundles.count)
@@ -85452,7 +85542,7 @@ index 0000000..8d3d868
 +                    parts.append("xattr cleared")
 +                }
 +            } else {
-+                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)))")
++                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)); uid \(getuid()))")
 +            }
 +            if !metadataRestored {
 +                parts.append("metadata restore warning")
