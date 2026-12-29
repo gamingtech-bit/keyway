@@ -117,7 +117,7 @@ index ccb7133..0087d8e 100644
              // Refresh AltStore last since it causes app to quit.
              
 diff --git a/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json b/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
-index 854f05b..9621bee 100644
+index 854f05b..1999023 100644
 --- a/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
 +++ b/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
 @@ -6,9 +6,9 @@
@@ -127,9 +127,9 @@ index 854f05b..9621bee 100644
 -          "blue": "0.169",
 -          "green": "0.169",
 -          "red": "1.000"
-+          "red": "0.067",
-+          "green": "0.067",
-+          "blue": "0.075"
++          "red": "1.000",
++          "green": "0.231",
++          "blue": "0.188"
          }
        }
      }
@@ -357,20 +357,6 @@ index 85144c2..ebade5a 100644
          }
        }
      }
-diff --git a/Dependencies/SideSign b/Dependencies/SideSign
-deleted file mode 160000
-index 752d1ef..0000000
---- a/Dependencies/SideSign
-+++ /dev/null
-@@ -1 +0,0 @@
--Subproject commit 752d1ef602aa792a432ffa1e71646dc1ecf7363c
-diff --git a/Dependencies/minimuxer b/Dependencies/minimuxer
-deleted file mode 160000
-index f7799c4..0000000
---- a/Dependencies/minimuxer
-+++ /dev/null
-@@ -1 +0,0 @@
--Subproject commit f7799c48a95a09ec4c94a8df58b0a55e0d8bb2bb
 diff --git a/Makefile b/Makefile
 index 70d71ab..33555f9 100755
 --- a/Makefile
@@ -432,20 +418,18 @@ index e0e2399..8d55705 100644
  
          let effectiveBundleId = self.context.targetBundleIdentifier
 diff --git a/SideStore/Core/Theme/ThemeManager.swift b/SideStore/Core/Theme/ThemeManager.swift
-index 44e99c3..9470b21 100644
+index 44e99c3..b0d48f3 100644
 --- a/SideStore/Core/Theme/ThemeManager.swift
 +++ b/SideStore/Core/Theme/ThemeManager.swift
-@@ -18,16 +18,52 @@ public struct ThemePreset: Identifiable, Equatable {
-         UIColor(hex: hex) ?? .defaultAltPrimary
+@@ -19,15 +19,38 @@ public struct ThemePreset: Identifiable, Equatable {
      }
      
-+    public static let adaptivePresetID = "mono"
-+
      public static let presets: [ThemePreset] = [
 -        ThemePreset(id: "keywayRed", name: "Keyway Red", hex: "#FF2B2B")
-+        ThemePreset(id: "mono", name: "Mono", hex: "#111111"),
-+        ThemePreset(id: "graphite", name: "Graphite", hex: "#6E6E73"),
-+        ThemePreset(id: "oceanBlue", name: "Ocean Blue", hex: "#0A84FF")
++        ThemePreset(id: "systemRed", name: "System Red", hex: "#FF3B30"),
++        ThemePreset(id: "keywayRed", name: "Keyway Red", hex: "#FF2B2B"),
++        ThemePreset(id: "oceanBlue", name: "Ocean Blue", hex: "#0A84FF"),
++        ThemePreset(id: "graphite", name: "Graphite", hex: "#8E8E93")
      ]
  }
  
@@ -457,31 +441,19 @@ index 44e99c3..9470b21 100644
      private static let userDefaultsKey = "keywayThemeHex"
 +    private static let styleKey = "keywayThemeStyle"
 +
-+    /// Mono accent: near-black on Light, near-white on Dark.
-+    public static let monoAccent = UIColor { traits in
-+        if traits.userInterfaceStyle == .dark {
-+            return UIColor(white: 0.96, alpha: 1.0)
-+        }
-+        return UIColor(red: 0.067, green: 0.067, blue: 0.075, alpha: 1.0)
-+    }
-+
 +    public static func defaultPrimaryColor(for style: KeywayThemeStyle) -> UIColor {
-+        return monoAccent
-+    }
-+
-+    /// Text/icon colour on top of accent-filled controls. Mono flips with the appearance;
-+    /// custom accent colours keep white text.
-+    public var onAccentColor: UIColor {
-+        if UserDefaults.standard.string(forKey: Self.userDefaultsKey) == nil {
-+            return UIColor { traits in traits.userInterfaceStyle == .dark ? .black : .white }
++        if style == .keywayRed {
++            return UIColor(hex: "#FF2B2B") ?? .defaultAltPrimary
 +        }
-+        return .white
++        return UIColor(hex: "#FF3B30") ?? .defaultAltPrimary
 +    }
 +
-+    /// Single appearance style: Clean (white & black on Light, black & white on Dark).
-+    @Published public var style: KeywayThemeStyle = .clean {
++    /// Clean (native, follows system appearance) or Keyway Red (OLED black + red glow, forced dark).
++    @Published public var style: KeywayThemeStyle {
 +        didSet {
++            UserDefaults.standard.set(style.rawValue, forKey: Self.styleKey)
 +            guard oldValue != style else { return }
++            self.primaryColor = Self.defaultPrimaryColor(for: style)
 +            NotificationCenter.default.post(name: Self.styleDidChangeNotification, object: nil)
 +            self.applyWindowStyle()
 +        }
@@ -489,53 +461,47 @@ index 44e99c3..9470b21 100644
  
      @Published public var primaryColor: UIColor {
          didSet {
-@@ -42,17 +78,42 @@ public final class ThemeManager: ObservableObject {
+@@ -42,18 +65,38 @@ public final class ThemeManager: ObservableObject {
      }
  
      private init() {
--        if let hex = UserDefaults.standard.string(forKey: Self.userDefaultsKey),
--           let color = UIColor(hex: hex) {
-+        // Migrate away from the removed Keyway Red style / accent.
-+        let rawStyle = UserDefaults.standard.string(forKey: Self.styleKey)
-+        let savedHex = UserDefaults.standard.string(forKey: Self.userDefaultsKey)
-+        let legacyRed = (rawStyle == "keywayRed") || (savedHex?.uppercased() == "#FF2B2B" || savedHex?.uppercased() == "#FF3B30")
-+        if legacyRed {
-+            UserDefaults.standard.removeObject(forKey: Self.userDefaultsKey)
-+        }
-+        UserDefaults.standard.removeObject(forKey: Self.styleKey)
-+
-+        self.style = .clean
-+        if !legacyRed, let hex = savedHex, let color = UIColor(hex: hex) {
++        let savedStyle = UserDefaults.standard.string(forKey: Self.styleKey)
++            .flatMap(KeywayThemeStyle.init(rawValue:)) ?? .clean
++        self.style = savedStyle
+         if let hex = UserDefaults.standard.string(forKey: Self.userDefaultsKey),
+            let color = UIColor(hex: hex) {
              self.primaryColor = color
          } else {
 -            self.primaryColor = UIColor(hex: "#FF2B2B") ?? .defaultAltPrimary
-+            self.primaryColor = Self.monoAccent
++            self.primaryColor = Self.defaultPrimaryColor(for: savedStyle)
          }
      }
  
      public func resetToDefault() {
 -        self.primaryColor = UIColor(hex: "#FF2B2B") ?? .defaultAltPrimary
++        self.primaryColor = Self.defaultPrimaryColor(for: self.style)
          UserDefaults.standard.removeObject(forKey: Self.userDefaultsKey)
-+        self.primaryColor = Self.monoAccent
-+    }
+     }
 +
-+    /// Clean follows the system appearance (Light = white & black, Dark = black & white).
++    /// Keyway Red forces dark on every window; Clean leaves the system appearance alone.
 +    public func applyWindowStyle() {
 +        #if os(iOS)
++        let override: UIUserInterfaceStyle = (self.style == .keywayRed) ? .dark : .unspecified
 +        let color = self.primaryColor
 +        DispatchQueue.main.async {
 +            for scene in UIApplication.shared.connectedScenes {
 +                guard let windowScene = scene as? UIWindowScene else { continue }
 +                for window in windowScene.windows {
-+                    window.overrideUserInterfaceStyle = .unspecified
++                    window.overrideUserInterfaceStyle = override
 +                    window.tintColor = color
 +                }
 +            }
 +        }
 +        #endif
-     }
++    }
  }
  
+ public extension UIColor {
 diff --git a/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h b/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h
 new file mode 100644
 index 0000000..55d84dd
@@ -84886,10 +84852,10 @@ index 0000000..3fefec0
 +}
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..4e369d1
+index 0000000..046e675
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,479 @@
+@@ -0,0 +1,483 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -85275,33 +85241,37 @@ index 0000000..4e369d1
 +        // for the patch pass, then restore our own ucred before returning.
 +        let ourProc = ds_get_our_proc()
 +        var elevatedProcRo: UInt64 = 0
-+        var originalUcred: UInt64 = 0
++        var originalUcredRaw: UInt64 = 0
 +        if ourProc != 0
 +        {
 +            let launchdProc = "launchd".withCString { procbyname($0) }
 +            if launchdProc != 0
 +            {
-+                let launchdUcred = sbx_ucredbyproc(launchdProc)
++                // Copy launchd's raw ucred slot (same pointer encoding the kernel wrote itself)
++                // rather than a decoded pointer, then make sure the kernel sees uid 0.
++                let launchdProcRo = lara_profile_preserve_ptr(ds_kread64(launchdProc + 0x18))
++                let launchdUcredRaw = ds_kread64(launchdProcRo + 0x30)
 +                let ourProcRo = lara_profile_preserve_ptr(ds_kread64(ourProc + 0x18))
-+                let ourUcred = sbx_ucredbyproc(ourProc)
-+                if launchdUcred != 0, ourUcred != 0
++                let ourUcredRaw = ds_kread64(ourProcRo + 0x30)
++                let launchdUcred = launchdUcredRaw != 0 ? sbx_ucredbyproc(launchdProc) : 0
++                if launchdUcred != 0, ourUcredRaw != 0
 +                {
-+                    ds_kwrite64(ourProcRo + 0x30, launchdUcred)
++                    ds_kwrite64(ourProcRo + 0x30, launchdUcredRaw)
 +                    if getuid() == 0
 +                    {
 +                        elevatedProcRo = ourProcRo
-+                        originalUcred = ourUcred
++                        originalUcredRaw = ourUcredRaw
 +                    }
 +                    else
 +                    {
-+                        ds_kwrite64(ourProcRo + 0x30, ourUcred)
++                        ds_kwrite64(ourProcRo + 0x30, ourUcredRaw)
 +                    }
 +                }
 +            }
 +        }
 +        defer {
 +            if elevatedProcRo != 0 {
-+                ds_kwrite64(elevatedProcRo + 0x30, originalUcred)
++                ds_kwrite64(elevatedProcRo + 0x30, originalUcredRaw)
 +            }
 +        }
 +
@@ -85370,7 +85340,7 @@ index 0000000..4e369d1
 +
 +#endif
 diff --git a/SideStore/Views/Keyway/KeywayCreditsView.swift b/SideStore/Views/Keyway/KeywayCreditsView.swift
-index 4ec0ff0..c4efa56 100644
+index 4ec0ff0..e65fa07 100644
 --- a/SideStore/Views/Keyway/KeywayCreditsView.swift
 +++ b/SideStore/Views/Keyway/KeywayCreditsView.swift
 @@ -13,13 +13,16 @@ struct KeywayCreditsView: View
@@ -85381,7 +85351,7 @@ index 4ec0ff0..c4efa56 100644
 +    @ObservedObject private var themeManager = ThemeManager.shared
 +
 +    private var keywayRed: Color { KeywayPalette.accent }
-+    private var isRed: Bool { false }
++    private var isRed: Bool { themeManager.style == .keywayRed }
  
      var body: some View
      {
@@ -85479,7 +85449,7 @@ index 4ec0ff0..c4efa56 100644
  }
  
 diff --git a/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift b/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
-index 9a5fd28..ba062a1 100644
+index 9a5fd28..00bdfa0 100644
 --- a/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
 +++ b/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
 @@ -2,25 +2,23 @@
@@ -85558,10 +85528,9 @@ index 9a5fd28..ba062a1 100644
              {
 -                Image(systemName: "square.stack.3d.up.fill")
 -                    .font(.system(size: 15, weight: .semibold))
--                    .foregroundColor(.white)
 +                Image(systemName: "plus")
 +                    .font(.system(size: 16, weight: .bold))
-+                    .foregroundColor(KeywayPalette.onAccent)
+                     .foregroundColor(.white)
                      .frame(width: 44, height: 44)
 -                    .keywayGlass(in: Circle(), tint: selectedIndex == -1 ? keywayRed.opacity(0.5) : nil, interactive: true)
 +                    .keywayGlass(in: Circle(), tint: keywayRed.opacity(0.45), interactive: true)
@@ -85869,7 +85838,7 @@ index 92f3632..28f6dc0 100644
  
      deinit
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
-index 1c51e2e..d2ea475 100644
+index 1c51e2e..1ec8a60 100644
 --- a/SideStore/Views/Keyway/KeywayHomeView.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
 @@ -24,11 +24,19 @@ func keywayMakeGlass(tint: Color?, interactive: Bool) -> Glass
@@ -85904,7 +85873,7 @@ index 1c51e2e..d2ea475 100644
  
 -    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
 +    private var keywayRed: Color { KeywayPalette.accent }
-+    private var isRed: Bool { false }
++    private var isRed: Bool { themeManager.style == .keywayRed }
 +
 +    /// Regular horizontal size class: iPad full screen (and iPad multitasking when wide enough).
 +    private var isPad: Bool { horizontalSizeClass == .regular }
@@ -85927,36 +85896,28 @@ index 1c51e2e..d2ea475 100644
  
                  TabView(selection: $model.selectedPage)
                  {
-@@ -71,9 +86,18 @@ struct KeywayHomeView: View
-                 }
+@@ -72,8 +87,9 @@ struct KeywayHomeView: View
                  .tabViewStyle(.page(indexDisplayMode: .never))
  
-+                if !isRed
-+                {
-+                    Rectangle()
-+                        .fill(KeywayPalette.hairline)
-+                        .frame(height: 0.5)
-+                }
-+
                  bottomBar
 -                    .padding(.horizontal, 16)
 -                    .padding(.bottom, 8)
 +                    .frame(maxWidth: isPad ? 1080 : .infinity)
 +                    .padding(.horizontal, isPad ? 24 : 16)
-+                    .padding(.top, isRed ? 0 : 10)
-+                    .padding(.bottom, isPad ? 14 : (isRed ? 8 : 12))
++                    .padding(.bottom, isPad ? 14 : 8)
              }
              .onChange(of: model.selectedPage) { page in
                  if page == 1 {
-@@ -86,7 +110,6 @@ struct KeywayHomeView: View
+@@ -86,7 +102,7 @@ struct KeywayHomeView: View
                  expandedOverlay(expanded)
              }
          }
 -        .preferredColorScheme(.dark)
++        .preferredColorScheme(isRed ? ColorScheme.dark : nil)
      }
  
      private var expandedItem: KeywayHomeModel.AppItem?
-@@ -102,28 +125,49 @@ struct KeywayHomeView: View
+@@ -102,16 +118,16 @@ struct KeywayHomeView: View
          VStack(spacing: 0)
          {
              titleRow
@@ -85977,44 +85938,23 @@ index 1c51e2e..d2ea475 100644
                      .padding(.top, 12)
                      .transition(.opacity.combined(with: .move(edge: .top)))
              }
- 
+@@ -119,11 +135,13 @@ struct KeywayHomeView: View
              ScrollView(showsIndicators: false)
              {
--                columns
+                 columns
 -                    .padding(.horizontal, 16)
 -                    .padding(.top, 18)
--                    .padding(.bottom, 24)
-+                Group
-+                {
-+                    if isRed || isPad
-+                    {
-+                        columns
-+                    }
-+                    else
-+                    {
-+                        cleanStackedColumns
-+                    }
-+                }
-+                .padding(.horizontal, isPad ? 24 : 16)
-+                .padding(.top, isPad ? 22 : 16)
-+                .padding(.bottom, 24)
++                    .padding(.horizontal, isPad ? 24 : 16)
++                    .padding(.top, isPad ? 22 : 18)
+                     .padding(.bottom, 24)
              }
          }
 +        .frame(maxWidth: isPad ? 1080 : .infinity)
 +        .frame(maxWidth: .infinity)
-+    }
-+
-+    private var cleanStackedColumns: some View
-+    {
-+        VStack(alignment: .leading, spacing: 24)
-+        {
-+            column(title: "Active", items: model.active, emptyText: "No active apps.\nTap + Add to sideload one.")
-+            column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive.\nDeactivated apps keep their files here.")
-+        }
      }
  
      private var appIDsPage: some View
-@@ -133,8 +177,8 @@ struct KeywayHomeView: View
+@@ -133,8 +151,8 @@ struct KeywayHomeView: View
              HStack(alignment: .center, spacing: 10)
              {
                  Text("App IDs")
@@ -86025,7 +85965,7 @@ index 1c51e2e..d2ea475 100644
                      .lineLimit(1)
                      .minimumScaleFactor(0.7)
  
-@@ -161,16 +205,16 @@ struct KeywayHomeView: View
+@@ -161,16 +179,16 @@ struct KeywayHomeView: View
                          .overlay(Capsule().stroke(keywayRed.opacity(0.5), lineWidth: 1))
                  }
              }
@@ -86047,7 +85987,7 @@ index 1c51e2e..d2ea475 100644
                  .padding(.top, 6)
  
              ScrollView(showsIndicators: false)
-@@ -187,7 +231,7 @@ struct KeywayHomeView: View
+@@ -187,7 +205,7 @@ struct KeywayHomeView: View
                      {
                          Text("No App IDs yet.\nThey show up here once Keyway registers apps with Apple.")
                              .font(.system(size: 13, weight: .medium))
@@ -86056,7 +85996,7 @@ index 1c51e2e..d2ea475 100644
                              .multilineTextAlignment(.center)
                              .frame(maxWidth: .infinity)
                              .padding(.top, 50)
-@@ -202,11 +246,11 @@ struct KeywayHomeView: View
+@@ -202,11 +220,11 @@ struct KeywayHomeView: View
                                  {
                                      Text(appID.name)
                                          .font(.system(size: 15, weight: .semibold))
@@ -86070,7 +86010,7 @@ index 1c51e2e..d2ea475 100644
                                          .lineLimit(1)
                                          .truncationMode(.middle)
                                  }
-@@ -221,16 +265,18 @@ struct KeywayHomeView: View
+@@ -221,16 +239,18 @@ struct KeywayHomeView: View
                              }
                              .padding(.horizontal, 14)
                              .padding(.vertical, 12)
@@ -86092,7 +86032,7 @@ index 1c51e2e..d2ea475 100644
      }
  
      private var bypassPage: some View
-@@ -238,12 +284,12 @@ struct KeywayHomeView: View
+@@ -238,12 +258,12 @@ struct KeywayHomeView: View
          VStack(alignment: .leading, spacing: 0)
          {
              Text("Bypass 3 App Limit")
@@ -86109,7 +86049,7 @@ index 1c51e2e..d2ea475 100644
  
              ScrollView(showsIndicators: false)
              {
-@@ -253,47 +299,101 @@ struct KeywayHomeView: View
+@@ -253,36 +273,89 @@ struct KeywayHomeView: View
                      {
                          HStack(spacing: 12)
                          {
@@ -86130,16 +86070,21 @@ index 1c51e2e..d2ea475 100644
                                      .font(.system(size: 12, weight: .medium))
 -                                    .foregroundColor(Color.white.opacity(0.5))
 +                                    .foregroundColor(KeywayPalette.secondaryText)
-+                            }
-+                        }
-+
+                             }
+                         }
+ 
+-                        VStack(alignment: .leading, spacing: 10)
 +                        Text(model.bypassManager.detailText)
 +                            .font(.system(size: 13, weight: .medium))
 +                            .foregroundColor(KeywayPalette.secondaryText)
 +                            .fixedSize(horizontal: false, vertical: true)
 +
 +                        if model.bypassManager.isRunning || model.bypassManager.phase != .idle
-+                        {
+                         {
+-                            bypassStep(1, "Install lara-f2 (signed with your Apple ID).")
+-                            bypassStep(2, "Open lara-f2 → Run Exploit → Initialize System.")
+-                            bypassStep(3, "Tap the lara logo → Apps → 3-App Bypass → Bypass.")
+-                            bypassStep(4, "Turn on Disable App Limit below, then install away.")
 +                            HStack(spacing: 8)
 +                            {
 +                                if model.bypassManager.isRunning
@@ -86152,16 +86097,12 @@ index 1c51e2e..d2ea475 100644
 +                                    .font(.system(size: 12, weight: .semibold))
 +                                    .foregroundColor(keywayRed)
 +                                    .fixedSize(horizontal: false, vertical: true)
-                             }
++                            }
                          }
  
--                        VStack(alignment: .leading, spacing: 10)
+-                        SwiftUI.Button(action: { model.onOpenLaraF2() })
 +                        if !model.bypassManager.results.isEmpty
-                         {
--                            bypassStep(1, "Install lara-f2 (signed with your Apple ID).")
--                            bypassStep(2, "Open lara-f2 → Run Exploit → Initialize System.")
--                            bypassStep(3, "Tap the lara logo → Apps → 3-App Bypass → Bypass.")
--                            bypassStep(4, "Turn on Disable App Limit below, then install away.")
++                        {
 +                            VStack(alignment: .leading, spacing: 8)
 +                            {
 +                                ForEach(model.bypassManager.results) { item in
@@ -86187,9 +86128,8 @@ index 1c51e2e..d2ea475 100644
 +                            .frame(maxWidth: .infinity, alignment: .leading)
 +                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(KeywayPalette.card))
 +                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(KeywayPalette.cardStroke, lineWidth: 0.8))
-                         }
- 
--                        SwiftUI.Button(action: { model.onOpenLaraF2() })
++                        }
++
 +                        SwiftUI.Button(action: { model.bypassManager.run() })
                          {
                              HStack(spacing: 8)
@@ -86199,7 +86139,7 @@ index 1c51e2e..d2ea475 100644
 +                                if model.bypassManager.isRunning
 +                                {
 +                                    ProgressView()
-+                                        .progressViewStyle(CircularProgressViewStyle(tint: KeywayPalette.onAccent))
++                                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
 +                                        .scaleEffect(0.75)
 +                                }
 +                                else
@@ -86209,10 +86149,9 @@ index 1c51e2e..d2ea475 100644
 +                                Text(model.bypassManager.isRunning ? "Running…" : (model.bypassManager.phase == .idle ? "Run bypass" : "Run again"))
 +                                    .font(.system(size: 15, weight: .bold))
                              }
--                            .foregroundColor(.white)
-+                            .foregroundColor(isRed ? .white : KeywayPalette.onAccent)
+                             .foregroundColor(.white)
                              .frame(maxWidth: .infinity)
-                             .frame(height: 46)
+@@ -290,10 +363,11 @@ struct KeywayHomeView: View
                              .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.55), interactive: true)
                          }
                          .buttonStyle(.plain)
@@ -86225,7 +86164,7 @@ index 1c51e2e..d2ea475 100644
  
                      VStack(alignment: .leading, spacing: 10)
                      {
-@@ -303,10 +403,10 @@ struct KeywayHomeView: View
+@@ -303,10 +377,10 @@ struct KeywayHomeView: View
                              {
                                  Text("Disable App Limit")
                                      .font(.system(size: 16, weight: .bold))
@@ -86238,7 +86177,7 @@ index 1c51e2e..d2ea475 100644
                              }
                              Spacer(minLength: 0)
                              Toggle("", isOn: Binding(
-@@ -317,43 +417,29 @@ struct KeywayHomeView: View
+@@ -317,43 +391,29 @@ struct KeywayHomeView: View
                              .tint(keywayRed)
                          }
  
@@ -86291,83 +86230,16 @@ index 1c51e2e..d2ea475 100644
      }
  
      private func selectPage(_ page: Int)
-@@ -376,17 +462,17 @@ struct KeywayHomeView: View
+@@ -413,7 +473,7 @@ struct KeywayHomeView: View
                  {
-                     if model.isInstalling
-                     {
--                        ProgressView().progressViewStyle(CircularProgressViewStyle(tint: .white)).scaleEffect(0.7)
-+                        ProgressView().progressViewStyle(CircularProgressViewStyle(tint: KeywayPalette.onAccent)).scaleEffect(0.7)
-                     }
-                     else
-                     {
-                         Image(systemName: "plus").font(.system(size: 13, weight: .heavy))
-                     }
--                    Text("ADD").font(.system(size: 14, weight: .heavy)).kerning(0.6)
-+                    Text(isRed ? "ADD" : "Add").font(.system(size: 14, weight: isRed ? .heavy : .semibold)).kerning(isRed ? 0.6 : 0)
-                 }
--                .foregroundColor(.white)
-+                .foregroundColor(isRed ? .white : KeywayPalette.onAccent)
-                 .padding(.horizontal, 16)
--                .frame(height: 42)
-+                .frame(height: isRed ? 42 : 40)
-                 .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.45), interactive: true)
-             }
-             .buttonStyle(.plain)
-@@ -399,11 +485,21 @@ struct KeywayHomeView: View
-                 {
-                     SwiftUI.Button(action: { model.onExitToLiveContainer() })
-                     {
--                        Image(systemName: "escape")
--                            .font(.system(size: 16, weight: .bold))
--                            .foregroundColor(.white)
--                            .frame(width: 44, height: 44)
--                            .keywayGlass(in: Circle(), tint: keywayRed.opacity(0.35), interactive: true)
-+                        if isRed
-+                        {
-+                            Image(systemName: "escape")
-+                                .font(.system(size: 16, weight: .bold))
-+                                .foregroundColor(.white)
-+                                .frame(width: 44, height: 44)
-+                                .keywayGlass(in: Circle(), tint: keywayRed.opacity(0.35), interactive: true)
-+                        }
-+                        else
-+                        {
-+                            Image(systemName: "escape")
-+                                .font(.system(size: 18, weight: .semibold))
-+                                .foregroundColor(KeywayPalette.primaryText)
-+                                .frame(width: 44, height: 44)
-+                        }
-                     }
-                     .buttonStyle(.plain)
-                     .accessibilityLabel("Back to LiveContainer")
-@@ -411,11 +507,21 @@ struct KeywayHomeView: View
- 
-                 SwiftUI.Button(action: { model.onSettings() })
-                 {
--                    Image(systemName: "gearshape.fill")
--                        .font(.system(size: 17, weight: .semibold))
+                     Image(systemName: "gearshape.fill")
+                         .font(.system(size: 17, weight: .semibold))
 -                        .foregroundColor(.white)
--                        .frame(width: 44, height: 44)
--                        .keywayGlass(in: Circle(), interactive: true)
-+                    if isRed
-+                    {
-+                        Image(systemName: "gearshape.fill")
-+                            .font(.system(size: 17, weight: .semibold))
-+                            .foregroundColor(KeywayPalette.primaryText)
-+                            .frame(width: 44, height: 44)
-+                            .keywayGlass(in: Circle(), interactive: true)
-+                    }
-+                    else
-+                    {
-+                        Image(systemName: "gearshape")
-+                            .font(.system(size: 20, weight: .medium))
-+                            .foregroundColor(KeywayPalette.primaryText)
-+                            .frame(width: 44, height: 44)
-+                    }
++                        .foregroundColor(KeywayPalette.primaryText)
+                         .frame(width: 44, height: 44)
+                         .keywayGlass(in: Circle(), interactive: true)
                  }
-                 .buttonStyle(.plain)
-                 .accessibilityLabel("Settings")
-@@ -433,7 +539,7 @@ struct KeywayHomeView: View
+@@ -433,7 +493,7 @@ struct KeywayHomeView: View
              {
                  Text(label)
                      .font(.system(size: 13, weight: .semibold))
@@ -86376,7 +86248,7 @@ index 1c51e2e..d2ea475 100644
                      .lineLimit(1)
                      .truncationMode(.middle)
                  Spacer(minLength: 0)
-@@ -447,25 +553,25 @@ struct KeywayHomeView: View
+@@ -447,7 +507,7 @@ struct KeywayHomeView: View
                  ZStack(alignment: .leading)
                  {
                      Capsule()
@@ -86385,10 +86257,7 @@ index 1c51e2e..d2ea475 100644
                      Capsule()
                          .fill(
                              LinearGradient(
--                                colors: [keywayRed, Color(red: 1.0, green: 0.42, blue: 0.32)],
-+                                colors: isRed ? [keywayRed, Color(red: 1.0, green: 0.42, blue: 0.32)] : [keywayRed, keywayRed],
-                                 startPoint: .leading,
-                                 endPoint: .trailing
+@@ -457,15 +517,15 @@ struct KeywayHomeView: View
                              )
                          )
                          .frame(width: max(10, geo.size.width * CGFloat(clamped)))
@@ -86407,89 +86276,50 @@ index 1c51e2e..d2ea475 100644
          .animation(.easeInOut(duration: 0.2), value: clamped)
      }
  
-@@ -473,9 +579,9 @@ struct KeywayHomeView: View
-     {
+@@ -474,8 +534,8 @@ struct KeywayHomeView: View
          HStack(alignment: .center, spacing: 10)
          {
--            Text("Sideloaded Apps")
+             Text("Sideloaded Apps")
 -                .font(.system(size: 33, weight: .heavy))
 -                .foregroundColor(.white)
-+            Text(isRed ? "Sideloaded Apps" : "My Apps")
-+                .font(.system(size: isPad ? (isRed ? 38 : 34) : (isRed ? 33 : 32), weight: isRed ? .heavy : .bold))
++                .font(.system(size: isPad ? (isRed ? 38 : 34) : (isRed ? 33 : 30), weight: isRed ? .heavy : .bold))
 +                .foregroundColor(KeywayPalette.primaryText)
                  .lineLimit(1)
                  .minimumScaleFactor(0.7)
  
-@@ -490,26 +596,31 @@ struct KeywayHomeView: View
-             Spacer()
-             SwiftUI.Button(action: { model.onRefreshAll() })
-             {
--                HStack(spacing: 8)
-+                HStack(spacing: 7)
-                 {
-                     if model.isRefreshing
-                     {
--                        ProgressView().progressViewStyle(CircularProgressViewStyle(tint: .white)).scaleEffect(0.75)
-+                        ProgressView()
-+                            .progressViewStyle(CircularProgressViewStyle(tint: isRed ? .white : KeywayPalette.primaryText))
-+                            .scaleEffect(0.75)
-                     }
-                     else
-                     {
-                         Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .bold))
-                     }
--                    Text("Refresh All").font(.system(size: 15, weight: .semibold))
-+                    Text("Refresh All").font(.system(size: isRed ? 15 : 14, weight: .semibold))
-                 }
--                .foregroundColor(.white)
--                .padding(.horizontal, 18)
--                .frame(height: 40)
--                .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.5), interactive: true)
-+                .foregroundColor(isRed ? .white : KeywayPalette.primaryText)
-+                .padding(.horizontal, isRed ? 18 : 14)
-+                .frame(height: isRed ? 40 : 36)
-+                .keywayGlass(in: Capsule(), tint: isRed ? keywayRed.opacity(0.5) : nil, interactive: true)
-             }
-             .buttonStyle(.plain)
-             .disabled(model.isRefreshing)
--            Spacer()
-+            if isRed
-+            {
-+                Spacer()
-+            }
-         }
-     }
- 
-@@ -517,25 +628,12 @@ struct KeywayHomeView: View
+@@ -517,23 +577,25 @@ struct KeywayHomeView: View
  
      private var columns: some View
      {
 -        HStack(alignment: .top, spacing: 10)
-+        HStack(alignment: .top, spacing: isPad ? 28 : 10)
++        HStack(alignment: .top, spacing: isPad ? 18 : 10)
          {
--            column(title: "Active", items: model.active, emptyText: "No active apps\nTap + ADD to sideload one")
-+            column(title: "Active", items: model.active, emptyText: "No active apps.\nTap + Add to sideload one.")
+             column(title: "Active", items: model.active, emptyText: "No active apps\nTap + ADD to sideload one")
                  .frame(maxWidth: .infinity, alignment: .topLeading)
  
 -            RoundedRectangle(cornerRadius: 2, style: .continuous)
--                .fill(
--                    LinearGradient(
++            RoundedRectangle(cornerRadius: isRed ? 2 : 0.5, style: .continuous)
+                 .fill(
+                     LinearGradient(
 -                        colors: [keywayRed.opacity(0.08), keywayRed.opacity(0.95), keywayRed.opacity(0.08)],
--                        startPoint: .top,
--                        endPoint: .bottom
--                    )
--                )
++                        colors: isRed
++                            ? [keywayRed.opacity(0.08), keywayRed.opacity(0.95), keywayRed.opacity(0.08)]
++                            : [Color(uiColor: .separator).opacity(0.0), Color(uiColor: .separator), Color(uiColor: .separator).opacity(0.0)],
+                         startPoint: .top,
+                         endPoint: .bottom
+                     )
+                 )
 -                .frame(width: 2)
--                .frame(maxHeight: .infinity)
++                .frame(width: isRed ? 2 : 1)
+                 .frame(maxHeight: .infinity)
 -                .shadow(color: keywayRed.opacity(0.85), radius: 8, x: 0, y: 0)
 -                .shadow(color: keywayRed.opacity(0.45), radius: 18, x: 0, y: 0)
--
--            column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive\nDeactivated apps keep their files here")
-+            column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive.\nDeactivated apps keep their files here.")
++                .shadow(color: isRed ? keywayRed.opacity(0.85) : Color.clear, radius: 8, x: 0, y: 0)
++                .shadow(color: isRed ? keywayRed.opacity(0.45) : Color.clear, radius: 18, x: 0, y: 0)
+ 
+             column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive\nDeactivated apps keep their files here")
                  .frame(maxWidth: .infinity, alignment: .topLeading)
-         }
-         .fixedSize(horizontal: false, vertical: true)
-@@ -543,32 +641,41 @@ struct KeywayHomeView: View
+@@ -543,13 +605,13 @@ struct KeywayHomeView: View
  
      private func column(title: String, items: [KeywayHomeModel.AppItem], emptyText: String) -> some View
      {
@@ -86501,34 +86331,12 @@ index 1c51e2e..d2ea475 100644
                  Text(title)
 -                    .font(.system(size: 20, weight: .bold))
 -                    .foregroundColor(.white)
--                Text("\(items.count)")
--                    .font(.system(size: 12, weight: .bold))
--                    .foregroundColor(keywayRed)
--                    .padding(.horizontal, 7)
--                    .frame(height: 20)
--                    .background(Capsule().fill(keywayRed.opacity(0.14)))
-+                    .font(.system(size: isPad ? (isRed ? 23 : 21) : (isRed ? 20 : 18), weight: .bold))
++                    .font(.system(size: isPad ? 23 : 20, weight: isRed ? .bold : .semibold))
 +                    .foregroundColor(KeywayPalette.primaryText)
-+                if isRed
-+                {
-+                    Text("\(items.count)")
-+                        .font(.system(size: 12, weight: .bold))
-+                        .foregroundColor(keywayRed)
-+                        .padding(.horizontal, 7)
-+                        .frame(height: 20)
-+                        .background(Capsule().fill(keywayRed.opacity(0.14)))
-+                }
-+                else
-+                {
-+                    Text("\(items.count)")
-+                        .font(.system(size: 14, weight: .semibold))
-+                        .foregroundColor(KeywayPalette.tertiaryText)
-+                }
-             }
--            .padding(.bottom, 2)
-+            .padding(.bottom, isRed ? 2 : 0)
- 
-             if items.isEmpty
+                 Text("\(items.count)")
+                     .font(.system(size: 12, weight: .bold))
+                     .foregroundColor(keywayRed)
+@@ -563,12 +625,12 @@ struct KeywayHomeView: View
              {
                  Text(emptyText)
                      .font(.system(size: 12, weight: .medium))
@@ -86539,11 +86347,11 @@ index 1c51e2e..d2ea475 100644
                      .padding(14)
                      .frame(maxWidth: .infinity, alignment: .leading)
 -                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
-+                    .background(RoundedRectangle(cornerRadius: isRed ? 18 : 16, style: .continuous).stroke(isRed ? Color.white.opacity(0.12) : KeywayPalette.cardStroke, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
++                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(isRed ? Color.white.opacity(0.12) : Color(uiColor: .separator).opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
              }
              else
              {
-@@ -590,44 +697,113 @@ struct KeywayHomeView: View
+@@ -590,44 +652,81 @@ struct KeywayHomeView: View
              }
          })
          {
@@ -86551,40 +86359,11 @@ index 1c51e2e..d2ea475 100644
 +            Group
              {
 -                HStack(alignment: .top)
-+                if !isRed
++                if isPad
                  {
 -                    appIcon(item.icon, size: 46, radius: 12)
 -                    Spacer(minLength: 0)
 -                    if item.hasUpdate
-+                    HStack(alignment: .center, spacing: 12)
-+                    {
-+                        appIcon(item.icon, size: 46, radius: 11)
-+
-+                        VStack(alignment: .leading, spacing: 2)
-+                        {
-+                            Text(item.name)
-+                                .font(.system(size: 16, weight: .semibold))
-+                                .foregroundColor(KeywayPalette.primaryText)
-+                                .lineLimit(1)
-+                                .minimumScaleFactor(0.7)
-+
-+                            Text(statusText(for: item))
-+                                .font(.system(size: 13, weight: .medium))
-+                                .foregroundColor(item.isActive ? KeywayPalette.secondaryText : KeywayPalette.tertiaryText)
-+                                .lineLimit(1)
-+                                .minimumScaleFactor(0.75)
-+                        }
-+
-+                        Spacer(minLength: 0)
-+
-+                        if item.hasUpdate
-+                        {
-+                            Circle().fill(keywayRed).frame(width: 8, height: 8)
-+                        }
-+                    }
-+                }
-+                else if isPad
-+                {
 +                    HStack(alignment: .center, spacing: 12)
                      {
 -                        Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
@@ -86658,22 +86437,17 @@ index 1c51e2e..d2ea475 100644
 +                }
              }
 -            .padding(12)
-+            .padding(isRed ? (isPad ? 14 : 12) : 12)
++            .padding(isPad ? 14 : 12)
              .frame(maxWidth: .infinity, alignment: .leading)
              .background(
--                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                 RoundedRectangle(cornerRadius: 22, style: .continuous)
 -                    .fill(Color.black)
-+                RoundedRectangle(cornerRadius: isRed ? 22 : 16, style: .continuous)
 +                    .fill(KeywayPalette.card)
              )
              .overlay(
--                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                 RoundedRectangle(cornerRadius: 22, style: .continuous)
 -                    .stroke(keywayRed.opacity(item.isActive ? 0.9 : 0.45), lineWidth: item.isActive ? 1.6 : 1.1)
-+                RoundedRectangle(cornerRadius: isRed ? 22 : 16, style: .continuous)
-+                    .stroke(
-+                        isRed ? keywayRed.opacity(item.isActive ? 0.9 : 0.45) : KeywayPalette.cardStroke,
-+                        lineWidth: isRed ? (item.isActive ? 1.6 : 1.1) : 1
-+                    )
++                    .stroke(isRed ? keywayRed.opacity(item.isActive ? 0.9 : 0.45) : (item.isActive ? KeywayPalette.activeCardStroke : KeywayPalette.cardStroke), lineWidth: isRed ? (item.isActive ? 1.6 : 1.1) : 0.8)
              )
 -            .shadow(color: keywayRed.opacity(item.isActive ? 0.55 : 0.25), radius: item.isActive ? 9 : 6, x: 0, y: 0)
 -            .shadow(color: keywayRed.opacity(item.isActive ? 0.3 : 0.12), radius: item.isActive ? 18 : 12, x: 0, y: 0)
@@ -86682,7 +86456,7 @@ index 1c51e2e..d2ea475 100644
          }
          .buttonStyle(.plain)
          .opacity(isExpanded ? 0.001 : 1)
-@@ -655,14 +831,14 @@ struct KeywayHomeView: View
+@@ -655,14 +754,14 @@ struct KeywayHomeView: View
                  .aspectRatio(contentMode: .fill)
                  .frame(width: size, height: size)
                  .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -86700,7 +86474,7 @@ index 1c51e2e..d2ea475 100644
          }
      }
  
-@@ -673,7 +849,7 @@ struct KeywayHomeView: View
+@@ -673,7 +772,7 @@ struct KeywayHomeView: View
          ZStack
          {
              Rectangle()
@@ -86709,18 +86483,16 @@ index 1c51e2e..d2ea475 100644
                  .ignoresSafeArea()
                  .contentShape(Rectangle())
                  .onTapGesture { closeExpanded() }
-@@ -687,8 +863,8 @@ struct KeywayHomeView: View
-                     VStack(alignment: .leading, spacing: 5)
+@@ -688,7 +787,7 @@ struct KeywayHomeView: View
                      {
                          Text(item.name)
--                            .font(.system(size: 22, weight: .heavy))
+                             .font(.system(size: 22, weight: .heavy))
 -                            .foregroundColor(.white)
-+                            .font(.system(size: 22, weight: isRed ? .heavy : .bold))
 +                            .foregroundColor(KeywayPalette.primaryText)
                              .lineLimit(2)
                              .minimumScaleFactor(0.55)
                              .multilineTextAlignment(.leading)
-@@ -699,7 +875,7 @@ struct KeywayHomeView: View
+@@ -699,7 +798,7 @@ struct KeywayHomeView: View
  
                          Text(item.id)
                              .font(.system(size: 11, weight: .regular))
@@ -86729,7 +86501,7 @@ index 1c51e2e..d2ea475 100644
                              .lineLimit(1)
                              .truncationMode(.middle)
                      }
-@@ -710,21 +886,28 @@ struct KeywayHomeView: View
+@@ -710,7 +809,7 @@ struct KeywayHomeView: View
                      {
                          Image(systemName: "xmark")
                              .font(.system(size: 12, weight: .bold))
@@ -86738,22 +86510,7 @@ index 1c51e2e..d2ea475 100644
                              .frame(width: 34, height: 34)
                              .keywayGlass(in: Circle(), interactive: true)
                      }
-                     .buttonStyle(.plain)
-                 }
- 
--                LinearGradient(colors: [keywayRed.opacity(0.8), keywayRed.opacity(0.0)], startPoint: .leading, endPoint: .trailing)
--                    .frame(height: 1)
-+                if isRed
-+                {
-+                    LinearGradient(colors: [keywayRed.opacity(0.8), keywayRed.opacity(0.0)], startPoint: .leading, endPoint: .trailing)
-+                        .frame(height: 1)
-+                }
-+                else
-+                {
-+                    Rectangle().fill(KeywayPalette.hairline).frame(height: 0.5)
-+                }
- 
-                 if item.isActive, let expiration = item.expirationDate
+@@ -724,7 +823,7 @@ struct KeywayHomeView: View
                  {
                      Text("Expires \(expiration.formatted(date: .abbreviated, time: .shortened))")
                          .font(.system(size: 12, weight: .medium))
@@ -86762,7 +86519,7 @@ index 1c51e2e..d2ea475 100644
                  }
  
                  if item.isActive
-@@ -747,7 +930,7 @@ struct KeywayHomeView: View
+@@ -747,7 +846,7 @@ struct KeywayHomeView: View
                      {
                          Text("Remove from device")
                              .font(.system(size: 12, weight: .semibold))
@@ -86771,7 +86528,7 @@ index 1c51e2e..d2ea475 100644
                              .frame(maxWidth: .infinity)
                              .frame(height: 34)
                      }
-@@ -768,15 +951,15 @@ struct KeywayHomeView: View
+@@ -768,15 +867,15 @@ struct KeywayHomeView: View
                      }
                  }
              }
@@ -86780,92 +86537,29 @@ index 1c51e2e..d2ea475 100644
 +            .padding(isPad ? 24 : 20)
 +            .frame(maxWidth: isPad ? 480 : 360)
              .keywayGlass(
--                in: RoundedRectangle(cornerRadius: 32, style: .continuous),
+                 in: RoundedRectangle(cornerRadius: 32, style: .continuous),
 -                tint: keywayRed.opacity(0.16)
-+                in: RoundedRectangle(cornerRadius: isRed ? 32 : 26, style: .continuous),
 +                tint: isRed ? keywayRed.opacity(0.16) : nil
              )
 -            .shadow(color: keywayRed.opacity(0.22), radius: 30, x: 0, y: 10)
 -            .shadow(color: Color.black.opacity(0.55), radius: 22, x: 0, y: 10)
 -            .padding(.horizontal, 22)
 +            .shadow(color: isRed ? keywayRed.opacity(0.22) : Color.clear, radius: 30, x: 0, y: 10)
-+            .shadow(color: Color.black.opacity(isRed ? 0.55 : 0.14), radius: 22, x: 0, y: 10)
++            .shadow(color: Color.black.opacity(isRed ? 0.55 : 0.18), radius: 22, x: 0, y: 10)
 +            .padding(.horizontal, isPad ? 40 : 22)
              .matchedGeometryEffect(id: "kcard-\(item.id)", in: cardNamespace)
              .transition(.opacity)
          }
-@@ -800,7 +983,7 @@ struct KeywayHomeView: View
+@@ -800,7 +899,7 @@ struct KeywayHomeView: View
                  Image(systemName: systemImage).font(.system(size: 12, weight: .bold))
                  Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
              }
 -            .foregroundColor(.white)
-+            .foregroundColor(primary ? (isRed ? Color.white : KeywayPalette.onAccent) : KeywayPalette.primaryText)
++            .foregroundColor(primary ? Color.white : KeywayPalette.primaryText)
              .frame(maxWidth: .infinity)
              .frame(height: 44)
              .keywayGlass(in: Capsule(), tint: primary ? (tint ?? keywayRed).opacity(0.62) : nil, interactive: true)
-@@ -811,6 +994,61 @@ struct KeywayHomeView: View
-     // MARK: - Bottom bar
- 
-     private var bottomBar: some View
-+    {
-+        cleanBottomBar
-+    }
-+
-+    private var cleanBottomBar: some View
-+    {
-+        HStack(spacing: 0)
-+        {
-+            SwiftUI.Button(action: { model.onFeeds() })
-+            {
-+                Image(systemName: "list.bullet")
-+                    .font(.system(size: 19, weight: .semibold))
-+                    .foregroundColor(KeywayPalette.primaryText)
-+                    .frame(width: 44, height: 44)
-+                    .contentShape(Rectangle())
-+            }
-+            .buttonStyle(.plain)
-+            .accessibilityLabel("Sources")
-+
-+            Spacer(minLength: 12)
-+
-+            HStack(spacing: isPad ? 40 : 28)
-+            {
-+                cleanTab("My Apps", page: 0)
-+                cleanTab("App IDs", page: 1)
-+                cleanTab("Bypass", page: 2)
-+            }
-+
-+            Spacer(minLength: 0)
-+        }
-+        .frame(height: 44)
-+    }
-+
-+    private func cleanTab(_ title: String, page: Int) -> some View
-+    {
-+        let selected = model.selectedPage == page
-+        return SwiftUI.Button(action: { selectPage(page) })
-+        {
-+            VStack(spacing: 6)
-+            {
-+                Text(title)
-+                    .font(.system(size: 15, weight: selected ? .semibold : .medium))
-+                    .foregroundColor(selected ? KeywayPalette.primaryText : KeywayPalette.tertiaryText)
-+                    .lineLimit(1)
-+                Capsule()
-+                    .fill(selected ? KeywayPalette.primaryText : Color.clear)
-+                    .frame(width: 20, height: 2.5)
-+            }
-+            .frame(height: 44, alignment: .bottom)
-+            .contentShape(Rectangle())
-+        }
-+        .buttonStyle(.plain)
-+    }
-+
-+    private var redBottomBar: some View
-     {
-         HStack(spacing: 8)
-         {
-@@ -818,18 +1056,18 @@ struct KeywayHomeView: View
+@@ -818,12 +917,12 @@ struct KeywayHomeView: View
              {
                  Image(systemName: "line.3.horizontal")
                      .font(.system(size: 21, weight: .bold))
@@ -86880,54 +86574,24 @@ index 1c51e2e..d2ea475 100644
  
              HStack(spacing: 6)
              {
--                segmentPill("My apps", page: 0, fontSize: 13, weight: .bold, horizontalPadding: 12)
--                segmentPill("App IDs", page: 1, fontSize: 13, weight: .semibold, horizontalPadding: 11)
--                segmentPill("bypass 3 app limit", page: 2, fontSize: 12, weight: .semibold, horizontalPadding: 11, minScale: 0.7)
-+                segmentPill(isRed ? "My apps" : "My Apps", page: 0, fontSize: isRed ? 13 : 14, weight: .bold, horizontalPadding: isRed ? 12 : 14)
-+                segmentPill("App IDs", page: 1, fontSize: isRed ? 13 : 14, weight: .semibold, horizontalPadding: isRed ? 11 : 14)
-+                segmentPill(isRed ? "bypass 3 app limit" : "Bypass", page: 2, fontSize: isRed ? 12 : 14, weight: .semibold, horizontalPadding: isRed ? 11 : 14, minScale: 0.7)
-             }
- 
-             Spacer(minLength: 0)
-@@ -843,26 +1081,41 @@ struct KeywayHomeView: View
+@@ -843,22 +942,22 @@ struct KeywayHomeView: View
          {
              if selected
              {
 -                // Selected: keeps the red outlined look (dark red fill + red ring).
--                Text(title)
--                    .font(.system(size: fontSize, weight: weight))
++                // Keyway Red: maroon fill + red ring. Clean: soft accent tint + accent label.
+                 Text(title)
+                     .font(.system(size: fontSize, weight: weight))
 -                    .foregroundColor(.white)
--                    .lineLimit(1)
--                    .minimumScaleFactor(minScale)
--                    .padding(.horizontal, horizontalPadding)
--                    .frame(height: 56)
++                    .foregroundColor(isRed ? Color.white : keywayRed)
+                     .lineLimit(1)
+                     .minimumScaleFactor(minScale)
+                     .padding(.horizontal, horizontalPadding)
+                     .frame(height: 56)
 -                    .background(Capsule().fill(keywayRed.opacity(0.32)))
 -                    .overlay(Capsule().stroke(keywayRed.opacity(0.85), lineWidth: 1))
-+                if isRed
-+                {
-+                    // Keyway Red: maroon fill + red ring.
-+                    Text(title)
-+                        .font(.system(size: fontSize, weight: weight))
-+                        .foregroundColor(.white)
-+                        .lineLimit(1)
-+                        .minimumScaleFactor(minScale)
-+                        .padding(.horizontal, horizontalPadding)
-+                        .frame(height: 56)
-+                        .background(Capsule().fill(keywayRed.opacity(0.32)))
-+                        .overlay(Capsule().stroke(keywayRed.opacity(0.85), lineWidth: 1))
-+                }
-+                else
-+                {
-+                    // Clean: solid accent pill, contrasting label.
-+                    Text(title)
-+                        .font(.system(size: fontSize, weight: weight))
-+                        .foregroundColor(KeywayPalette.onAccent)
-+                        .lineLimit(1)
-+                        .minimumScaleFactor(minScale)
-+                        .padding(.horizontal, horizontalPadding + 2)
-+                        .frame(height: 48)
-+                        .background(Capsule().fill(keywayRed))
-+                }
++                    .background(Capsule().fill(keywayRed.opacity(isRed ? 0.32 : 0.14)))
++                    .overlay(Capsule().stroke(keywayRed.opacity(isRed ? 0.85 : 0.45), lineWidth: 1))
              }
              else
              {
@@ -86938,11 +86602,6 @@ index 1c51e2e..d2ea475 100644
                      .lineLimit(1)
                      .minimumScaleFactor(minScale)
                      .padding(.horizontal, horizontalPadding)
--                    .frame(height: 56)
-+                    .frame(height: isRed ? 56 : 46)
-                     .keywayGlass(in: Capsule(), interactive: true)
-             }
-         }
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 index 736236d..9f98d27 100644
 --- a/SideStore/Views/Keyway/KeywayHomeViewController.swift
@@ -87146,10 +86805,10 @@ index bcae66b..4988c82 100644
  
 diff --git a/SideStore/Views/Keyway/KeywayTheme.swift b/SideStore/Views/Keyway/KeywayTheme.swift
 new file mode 100644
-index 0000000..0f8e4dd
+index 0000000..cded9cd
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayTheme.swift
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,129 @@
 +//
 +//  KeywayTheme.swift
 +//  Keyway
@@ -87165,17 +86824,36 @@ index 0000000..0f8e4dd
 +public enum KeywayThemeStyle: String, CaseIterable, Identifiable
 +{
 +    case clean
++    case keywayRed
 +
 +    public var id: String { rawValue }
 +
-+    public var title: String { "Clean" }
++    public var title: String
++    {
++        switch self
++        {
++        case .clean: return "Clean"
++        case .keywayRed: return "Keyway Red"
++        }
++    }
 +
 +    public var subtitle: String
 +    {
-+        "White & black in Light, black & white in Dark. Follows the system appearance."
++        switch self
++        {
++        case .clean: return "Native iOS look that follows Light/Dark, with neutral cards and a red accent."
++        case .keywayRed: return "OLED black, glowing red cards and glass controls, always dark."
++        }
 +    }
 +
-+    public var symbolName: String { "circle.lefthalf.filled" }
++    public var symbolName: String
++    {
++        switch self
++        {
++        case .clean: return "sun.max.fill"
++        case .keywayRed: return "moon.stars.fill"
++        }
++    }
 +}
 +
 +#if !os(tvOS)
@@ -87183,102 +86861,85 @@ index 0000000..0f8e4dd
 +enum KeywayPalette
 +{
 +    static var style: KeywayThemeStyle { ThemeManager.shared.style }
-+    static var isRed: Bool { false }
++    static var isRed: Bool { style == .keywayRed }
 +
 +    static var accent: Color
 +    {
++        // Always follows ThemeManager.primaryColor, so changing the theme colour in Settings
++        // recolours the Keyway home cards, pills and buttons too (Keyway Red defaults to #FF2B2B).
 +        Color(uiColor: ThemeManager.shared.primaryColor)
 +    }
 +
-+    static var onAccent: Color
++    static var background: Color
 +    {
-+        Color(uiColor: ThemeManager.shared.onAccentColor)
++        isRed ? Color.black : Color(uiColor: .systemGroupedBackground)
 +    }
 +
-+    private static func dynamic(light: UIColor, dark: UIColor) -> Color
++    static var card: Color
 +    {
-+        Color(uiColor: UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light })
++        isRed ? Color.black : Color(uiColor: .secondarySystemGroupedBackground)
 +    }
 +
-+    static var background: Color { Color(uiColor: .systemBackground) }
-+    static var card: Color { dynamic(light: .white, dark: UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1)) }
-+    static var cardInset: Color { dynamic(light: UIColor(red: 0.965, green: 0.965, blue: 0.972, alpha: 1), dark: UIColor(red: 0.078, green: 0.078, blue: 0.086, alpha: 1)) }
-+    static var controlFill: Color { card }
++    static var cardInset: Color
++    {
++        isRed ? Color.black : Color(uiColor: .tertiarySystemGroupedBackground)
++    }
 +
-+    static var primaryText: Color { Color(uiColor: .label) }
-+    static var secondaryText: Color { Color(uiColor: .secondaryLabel) }
-+    static var tertiaryText: Color { Color(uiColor: .tertiaryLabel) }
++    static var controlFill: Color
++    {
++        isRed ? Color(red: 0.075, green: 0.075, blue: 0.085) : Color(uiColor: .secondarySystemGroupedBackground)
++    }
 +
-+    static var hairline: Color { dynamic(light: UIColor(red: 0.89, green: 0.89, blue: 0.91, alpha: 1), dark: UIColor(red: 0.20, green: 0.20, blue: 0.22, alpha: 1)) }
-+    static var cardStroke: Color { hairline }
-+    static var activeCardStroke: Color { cardStroke }
-+    static var warning: Color { Color(uiColor: .systemOrange) }
++    static var primaryText: Color
++    {
++        isRed ? Color.white : Color(uiColor: .label)
++    }
 +
-+    static var uiBackground: UIColor { .systemBackground }
-+    static var uiCard: UIColor { UIColor { traits in traits.userInterfaceStyle == .dark ? UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1) : .white } }
++    static var secondaryText: Color
++    {
++        isRed ? Color.white.opacity(0.62) : Color(uiColor: .secondaryLabel)
++    }
++
++    static var tertiaryText: Color
++    {
++        isRed ? Color.white.opacity(0.42) : Color(uiColor: .tertiaryLabel)
++    }
++
++    static var hairline: Color
++    {
++        isRed ? accent : Color(uiColor: .separator)
++    }
++
++    static var cardStroke: Color
++    {
++        isRed ? accent.opacity(0.55) : Color(uiColor: .separator).opacity(0.55)
++    }
++
++    static var activeCardStroke: Color
++    {
++        isRed ? accent.opacity(0.9) : Color(uiColor: .separator)
++    }
++
++    static var warning: Color
++    {
++        Color(uiColor: .systemOrange)
++    }
++
++    // UIKit counterparts
++    static var uiBackground: UIColor
++    {
++        isRed ? .black : .systemGroupedBackground
++    }
++
++    static var uiCard: UIColor
++    {
++        isRed ? .black : .secondarySystemGroupedBackground
++    }
 +}
 +
 +#endif
-diff --git a/SideStore/Views/Onboarding/OnboardingView.swift b/SideStore/Views/Onboarding/OnboardingView.swift
-index 5651452..bd68c4b 100644
---- a/SideStore/Views/Onboarding/OnboardingView.swift
-+++ b/SideStore/Views/Onboarding/OnboardingView.swift
-@@ -161,7 +161,7 @@ private struct WelcomeStep: View {
-             SwiftUI.Button(action: onNext) {
-                 Text(NSLocalizedString("Get Started", comment: ""))
-                     .font(.headline)
--                    .foregroundColor(.white)
-+                    .foregroundColor(Color(uiColor: ThemeManager.shared.onAccentColor))
-                     .frame(maxWidth: .infinity)
-                     .padding(.vertical, 14)
-                     .background(Color.accentColor)
-@@ -278,7 +278,7 @@ private struct PairingFileStep: View {
-                 SwiftUI.Button(action: onNext) {
-                     Text(NSLocalizedString("Continue", comment: ""))
-                         .font(.headline)
--                        .foregroundColor(.white)
-+                        .foregroundColor(Color(uiColor: ThemeManager.shared.onAccentColor))
-                         .frame(maxWidth: .infinity)
-                         .padding(.vertical, 14)
-                         .background(hasPairingFile ? Color.accentColor : Color.gray.opacity(0.4))
-@@ -445,7 +445,7 @@ private struct LocalDevVPNStep: View {
-                 SwiftUI.Button(action: onNext) {
-                     Text(NSLocalizedString("Continue", comment: ""))
-                         .font(.headline)
--                        .foregroundColor(.white)
-+                        .foregroundColor(Color(uiColor: ThemeManager.shared.onAccentColor))
-                         .frame(maxWidth: .infinity)
-                         .padding(.vertical, 14)
-                         .background(isConnected ? Color.accentColor : Color.gray.opacity(0.4))
-@@ -595,7 +595,7 @@ private struct AppleIDStep: View {
-                         Text(NSLocalizedString("Sign In with Apple ID", comment: ""))
-                     }
-                     .font(.headline)
--                    .foregroundColor(.white)
-+                    .foregroundColor(Color(uiColor: ThemeManager.shared.onAccentColor))
-                     .frame(maxWidth: .infinity)
-                     .padding(.vertical, 14)
-                     .background(Color.accentColor)
-@@ -620,7 +620,7 @@ private struct AppleIDStep: View {
-                 SwiftUI.Button(action: onNext) {
-                     Text(NSLocalizedString("Continue", comment: ""))
-                         .font(.headline)
--                        .foregroundColor(.white)
-+                        .foregroundColor(Color(uiColor: ThemeManager.shared.onAccentColor))
-                         .frame(maxWidth: .infinity)
-                         .padding(.vertical, 14)
-                         .background(isAuthenticated ? Color.accentColor : Color.gray.opacity(0.4))
-@@ -704,7 +704,7 @@ private struct CompleteStep: View {
-             SwiftUI.Button(action: onFinish) {
-                 Text(NSLocalizedString("Open SideStore", comment: ""))
-                     .font(.headline)
--                    .foregroundColor(.white)
-+                    .foregroundColor(Color(uiColor: ThemeManager.shared.onAccentColor))
-                     .frame(maxWidth: .infinity)
-                     .padding(.vertical, 14)
-                     .background(Color.accentColor)
 diff --git a/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift b/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift
-index fa3ff0a..0fe0762 100644
+index fa3ff0a..a60e045 100644
 --- a/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift
 +++ b/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift
 @@ -7,10 +7,11 @@
@@ -87433,26 +87094,7 @@ index fa3ff0a..0fe0762 100644
                  .padding(.horizontal, 16)
  
              VStack(spacing: 0) {
-@@ -160,9 +221,15 @@ struct ThemePickerView: View {
-     private func presetRow(preset: ThemePreset, isLast: Bool) -> some View {
-         VStack(spacing: 0) {
-             SwiftUI.Button(action: {
--                let uiColor = preset.color
--                selectedColor = Color(uiColor: uiColor)
--                themeManager.primaryColor = uiColor
-+                if preset.id == ThemePreset.adaptivePresetID {
-+                    // Mono is adaptive: near-black on Light, near-white on Dark.
-+                    themeManager.resetToDefault()
-+                    selectedColor = Color(uiColor: themeManager.primaryColor)
-+                } else {
-+                    let uiColor = preset.color
-+                    selectedColor = Color(uiColor: uiColor)
-+                    themeManager.primaryColor = uiColor
-+                }
-             }) {
-                 HStack {
-                     Circle()
-@@ -170,19 +237,19 @@ struct ThemePickerView: View {
+@@ -170,19 +231,19 @@ struct ThemePickerView: View {
                          .frame(width: 24, height: 24)
                          .overlay(
                              Circle()
@@ -87475,7 +87117,7 @@ index fa3ff0a..0fe0762 100644
  
                      if isPresetSelected(preset) {
                          Image(systemName: "checkmark")
-@@ -212,7 +279,7 @@ struct ThemePickerView: View {
+@@ -212,7 +273,7 @@ struct ThemePickerView: View {
          return VStack(alignment: .leading, spacing: 8) {
              Text("PRECISE COLOR METRICS")
                  .font(.system(size: 13, weight: .semibold))
@@ -87484,7 +87126,7 @@ index fa3ff0a..0fe0762 100644
                  .padding(.horizontal, 16)
  
              VStack(spacing: 0) {
-@@ -234,7 +301,7 @@ struct ThemePickerView: View {
+@@ -234,7 +295,7 @@ struct ThemePickerView: View {
          }) {
              HStack {
                  Spacer()
@@ -87493,18 +87135,7 @@ index fa3ff0a..0fe0762 100644
                      .font(.system(size: 16, weight: .semibold))
                      .foregroundColor(.red)
                  Spacer()
-@@ -246,18 +313,21 @@ struct ThemePickerView: View {
-     }
- 
-     private func isPresetSelected(_ preset: ThemePreset) -> Bool {
--        return themeManager.primaryColor.hexString.uppercased() == preset.hex.uppercased()
-+        if preset.id == ThemePreset.adaptivePresetID {
-+            return UserDefaults.standard.string(forKey: "keywayThemeHex") == nil
-+        }
-+        return UserDefaults.standard.string(forKey: "keywayThemeHex")?.uppercased() == preset.hex.uppercased()
-     }
- 
-     private func metricRow(label: String, value: String) -> some View {
+@@ -253,11 +314,11 @@ struct ThemePickerView: View {
          HStack {
              Text(label)
                  .font(.system(size: 15, weight: .medium))
@@ -91344,1492 +90975,6 @@ K<W%)t?|%SX0d|f6
 literal 0
 HcmV?d00001
 
-diff --git a/VendorLicenses/lara-f2/LICENSE_ChOma.md b/VendorLicenses/lara-f2/LICENSE_ChOma.md
-new file mode 100644
-index 0000000..2c261d6
---- /dev/null
-+++ b/VendorLicenses/lara-f2/LICENSE_ChOma.md
-@@ -0,0 +1,21 @@
-+MIT License
-+
-+Copyright (c) 2023 Lars Fröder
-+
-+Permission is hereby granted, free of charge, to any person obtaining a copy
-+of this software and associated documentation files (the "Software"), to deal
-+in the Software without restriction, including without limitation the rights
-+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-+copies of the Software, and to permit persons to whom the Software is
-+furnished to do so, subject to the following conditions:
-+
-+The above copyright notice and this permission notice shall be included in all
-+copies or substantial portions of the Software.
-+
-+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-+SOFTWARE.
-diff --git a/VendorLicenses/lara-f2/LICENSE_RootHideManagerApp.md b/VendorLicenses/lara-f2/LICENSE_RootHideManagerApp.md
-new file mode 100644
-index 0000000..53aa2c2
---- /dev/null
-+++ b/VendorLicenses/lara-f2/LICENSE_RootHideManagerApp.md
-@@ -0,0 +1,21 @@
-+MIT License
-+
-+Copyright (c) 2023 RootHide
-+
-+Permission is hereby granted, free of charge, to any person obtaining a copy
-+of this software and associated documentation files (the "Software"), to deal
-+in the Software without restriction, including without limitation the rights
-+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-+copies of the Software, and to permit persons to whom the Software is
-+furnished to do so, subject to the following conditions:
-+
-+The above copyright notice and this permission notice shall be included in all
-+copies or substantial portions of the Software.
-+
-+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-+SOFTWARE.
-diff --git a/VendorLicenses/lara-f2/LICENSE_Terminus.txt b/VendorLicenses/lara-f2/LICENSE_Terminus.txt
-new file mode 100644
-index 0000000..f288702
---- /dev/null
-+++ b/VendorLicenses/lara-f2/LICENSE_Terminus.txt
-@@ -0,0 +1,674 @@
-+                    GNU GENERAL PUBLIC LICENSE
-+                       Version 3, 29 June 2007
-+
-+ Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
-+ Everyone is permitted to copy and distribute verbatim copies
-+ of this license document, but changing it is not allowed.
-+
-+                            Preamble
-+
-+  The GNU General Public License is a free, copyleft license for
-+software and other kinds of works.
-+
-+  The licenses for most software and other practical works are designed
-+to take away your freedom to share and change the works.  By contrast,
-+the GNU General Public License is intended to guarantee your freedom to
-+share and change all versions of a program--to make sure it remains free
-+software for all its users.  We, the Free Software Foundation, use the
-+GNU General Public License for most of our software; it applies also to
-+any other work released this way by its authors.  You can apply it to
-+your programs, too.
-+
-+  When we speak of free software, we are referring to freedom, not
-+price.  Our General Public Licenses are designed to make sure that you
-+have the freedom to distribute copies of free software (and charge for
-+them if you wish), that you receive source code or can get it if you
-+want it, that you can change the software or use pieces of it in new
-+free programs, and that you know you can do these things.
-+
-+  To protect your rights, we need to prevent others from denying you
-+these rights or asking you to surrender the rights.  Therefore, you have
-+certain responsibilities if you distribute copies of the software, or if
-+you modify it: responsibilities to respect the freedom of others.
-+
-+  For example, if you distribute copies of such a program, whether
-+gratis or for a fee, you must pass on to the recipients the same
-+freedoms that you received.  You must make sure that they, too, receive
-+or can get the source code.  And you must show them these terms so they
-+know their rights.
-+
-+  Developers that use the GNU GPL protect your rights with two steps:
-+(1) assert copyright on the software, and (2) offer you this License
-+giving you legal permission to copy, distribute and/or modify it.
-+
-+  For the developers' and authors' protection, the GPL clearly explains
-+that there is no warranty for this free software.  For both users' and
-+authors' sake, the GPL requires that modified versions be marked as
-+changed, so that their problems will not be attributed erroneously to
-+authors of previous versions.
-+
-+  Some devices are designed to deny users access to install or run
-+modified versions of the software inside them, although the manufacturer
-+can do so.  This is fundamentally incompatible with the aim of
-+protecting users' freedom to change the software.  The systematic
-+pattern of such abuse occurs in the area of products for individuals to
-+use, which is precisely where it is most unacceptable.  Therefore, we
-+have designed this version of the GPL to prohibit the practice for those
-+products.  If such problems arise substantially in other domains, we
-+stand ready to extend this provision to those domains in future versions
-+of the GPL, as needed to protect the freedom of users.
-+
-+  Finally, every program is threatened constantly by software patents.
-+States should not allow patents to restrict development and use of
-+software on general-purpose computers, but in those that do, we wish to
-+avoid the special danger that patents applied to a free program could
-+make it effectively proprietary.  To prevent this, the GPL assures that
-+patents cannot be used to render the program non-free.
-+
-+  The precise terms and conditions for copying, distribution and
-+modification follow.
-+
-+                       TERMS AND CONDITIONS
-+
-+  0. Definitions.
-+
-+  "This License" refers to version 3 of the GNU General Public License.
-+
-+  "Copyright" also means copyright-like laws that apply to other kinds of
-+works, such as semiconductor masks.
-+
-+  "The Program" refers to any copyrightable work licensed under this
-+License.  Each licensee is addressed as "you".  "Licensees" and
-+"recipients" may be individuals or organizations.
-+
-+  To "modify" a work means to copy from or adapt all or part of the work
-+in a fashion requiring copyright permission, other than the making of an
-+exact copy.  The resulting work is called a "modified version" of the
-+earlier work or a work "based on" the earlier work.
-+
-+  A "covered work" means either the unmodified Program or a work based
-+on the Program.
-+
-+  To "propagate" a work means to do anything with it that, without
-+permission, would make you directly or secondarily liable for
-+infringement under applicable copyright law, except executing it on a
-+computer or modifying a private copy.  Propagation includes copying,
-+distribution (with or without modification), making available to the
-+public, and in some countries other activities as well.
-+
-+  To "convey" a work means any kind of propagation that enables other
-+parties to make or receive copies.  Mere interaction with a user through
-+a computer network, with no transfer of a copy, is not conveying.
-+
-+  An interactive user interface displays "Appropriate Legal Notices"
-+to the extent that it includes a convenient and prominently visible
-+feature that (1) displays an appropriate copyright notice, and (2)
-+tells the user that there is no warranty for the work (except to the
-+extent that warranties are provided), that licensees may convey the
-+work under this License, and how to view a copy of this License.  If
-+the interface presents a list of user commands or options, such as a
-+menu, a prominent item in the list meets this criterion.
-+
-+  1. Source Code.
-+
-+  The "source code" for a work means the preferred form of the work
-+for making modifications to it.  "Object code" means any non-source
-+form of a work.
-+
-+  A "Standard Interface" means an interface that either is an official
-+standard defined by a recognized standards body, or, in the case of
-+interfaces specified for a particular programming language, one that
-+is widely used among developers working in that language.
-+
-+  The "System Libraries" of an executable work include anything, other
-+than the work as a whole, that (a) is included in the normal form of
-+packaging a Major Component, but which is not part of that Major
-+Component, and (b) serves only to enable use of the work with that
-+Major Component, or to implement a Standard Interface for which an
-+implementation is available to the public in source code form.  A
-+"Major Component", in this context, means a major essential component
-+(kernel, window system, and so on) of the specific operating system
-+(if any) on which the executable work runs, or a compiler used to
-+produce the work, or an object code interpreter used to run it.
-+
-+  The "Corresponding Source" for a work in object code form means all
-+the source code needed to generate, install, and (for an executable
-+work) run the object code and to modify the work, including scripts to
-+control those activities.  However, it does not include the work's
-+System Libraries, or general-purpose tools or generally available free
-+programs which are used unmodified in performing those activities but
-+which are not part of the work.  For example, Corresponding Source
-+includes interface definition files associated with source files for
-+the work, and the source code for shared libraries and dynamically
-+linked subprograms that the work is specifically designed to require,
-+such as by intimate data communication or control flow between those
-+subprograms and other parts of the work.
-+
-+  The Corresponding Source need not include anything that users
-+can regenerate automatically from other parts of the Corresponding
-+Source.
-+
-+  The Corresponding Source for a work in source code form is that
-+same work.
-+
-+  2. Basic Permissions.
-+
-+  All rights granted under this License are granted for the term of
-+copyright on the Program, and are irrevocable provided the stated
-+conditions are met.  This License explicitly affirms your unlimited
-+permission to run the unmodified Program.  The output from running a
-+covered work is covered by this License only if the output, given its
-+content, constitutes a covered work.  This License acknowledges your
-+rights of fair use or other equivalent, as provided by copyright law.
-+
-+  You may make, run and propagate covered works that you do not
-+convey, without conditions so long as your license otherwise remains
-+in force.  You may convey covered works to others for the sole purpose
-+of having them make modifications exclusively for you, or provide you
-+with facilities for running those works, provided that you comply with
-+the terms of this License in conveying all material for which you do
-+not control copyright.  Those thus making or running the covered works
-+for you must do so exclusively on your behalf, under your direction
-+and control, on terms that prohibit them from making any copies of
-+your copyrighted material outside their relationship with you.
-+
-+  Conveying under any other circumstances is permitted solely under
-+the conditions stated below.  Sublicensing is not allowed; section 10
-+makes it unnecessary.
-+
-+  3. Protecting Users' Legal Rights From Anti-Circumvention Law.
-+
-+  No covered work shall be deemed part of an effective technological
-+measure under any applicable law fulfilling obligations under article
-+11 of the WIPO copyright treaty adopted on 20 December 1996, or
-+similar laws prohibiting or restricting circumvention of such
-+measures.
-+
-+  When you convey a covered work, you waive any legal power to forbid
-+circumvention of technological measures to the extent such circumvention
-+is effected by exercising rights under this License with respect to
-+the covered work, and you disclaim any intention to limit operation or
-+modification of the work as a means of enforcing, against the work's
-+users, your or third parties' legal rights to forbid circumvention of
-+technological measures.
-+
-+  4. Conveying Verbatim Copies.
-+
-+  You may convey verbatim copies of the Program's source code as you
-+receive it, in any medium, provided that you conspicuously and
-+appropriately publish on each copy an appropriate copyright notice;
-+keep intact all notices stating that this License and any
-+non-permissive terms added in accord with section 7 apply to the code;
-+keep intact all notices of the absence of any warranty; and give all
-+recipients a copy of this License along with the Program.
-+
-+  You may charge any price or no price for each copy that you convey,
-+and you may offer support or warranty protection for a fee.
-+
-+  5. Conveying Modified Source Versions.
-+
-+  You may convey a work based on the Program, or the modifications to
-+produce it from the Program, in the form of source code under the
-+terms of section 4, provided that you also meet all of these conditions:
-+
-+    a) The work must carry prominent notices stating that you modified
-+    it, and giving a relevant date.
-+
-+    b) The work must carry prominent notices stating that it is
-+    released under this License and any conditions added under section
-+    7.  This requirement modifies the requirement in section 4 to
-+    "keep intact all notices".
-+
-+    c) You must license the entire work, as a whole, under this
-+    License to anyone who comes into possession of a copy.  This
-+    License will therefore apply, along with any applicable section 7
-+    additional terms, to the whole of the work, and all its parts,
-+    regardless of how they are packaged.  This License gives no
-+    permission to license the work in any other way, but it does not
-+    invalidate such permission if you have separately received it.
-+
-+    d) If the work has interactive user interfaces, each must display
-+    Appropriate Legal Notices; however, if the Program has interactive
-+    interfaces that do not display Appropriate Legal Notices, your
-+    work need not make them do so.
-+
-+  A compilation of a covered work with other separate and independent
-+works, which are not by their nature extensions of the covered work,
-+and which are not combined with it such as to form a larger program,
-+in or on a volume of a storage or distribution medium, is called an
-+"aggregate" if the compilation and its resulting copyright are not
-+used to limit the access or legal rights of the compilation's users
-+beyond what the individual works permit.  Inclusion of a covered work
-+in an aggregate does not cause this License to apply to the other
-+parts of the aggregate.
-+
-+  6. Conveying Non-Source Forms.
-+
-+  You may convey a covered work in object code form under the terms
-+of sections 4 and 5, provided that you also convey the
-+machine-readable Corresponding Source under the terms of this License,
-+in one of these ways:
-+
-+    a) Convey the object code in, or embodied in, a physical product
-+    (including a physical distribution medium), accompanied by the
-+    Corresponding Source fixed on a durable physical medium
-+    customarily used for software interchange.
-+
-+    b) Convey the object code in, or embodied in, a physical product
-+    (including a physical distribution medium), accompanied by a
-+    written offer, valid for at least three years and valid for as
-+    long as you offer spare parts or customer support for that product
-+    model, to give anyone who possesses the object code either (1) a
-+    copy of the Corresponding Source for all the software in the
-+    product that is covered by this License, on a durable physical
-+    medium customarily used for software interchange, for a price no
-+    more than your reasonable cost of physically performing this
-+    conveying of source, or (2) access to copy the
-+    Corresponding Source from a network server at no charge.
-+
-+    c) Convey individual copies of the object code with a copy of the
-+    written offer to provide the Corresponding Source.  This
-+    alternative is allowed only occasionally and noncommercially, and
-+    only if you received the object code with such an offer, in accord
-+    with subsection 6b.
-+
-+    d) Convey the object code by offering access from a designated
-+    place (gratis or for a charge), and offer equivalent access to the
-+    Corresponding Source in the same way through the same place at no
-+    further charge.  You need not require recipients to copy the
-+    Corresponding Source along with the object code.  If the place to
-+    copy the object code is a network server, the Corresponding Source
-+    may be on a different server (operated by you or a third party)
-+    that supports equivalent copying facilities, provided you maintain
-+    clear directions next to the object code saying where to find the
-+    Corresponding Source.  Regardless of what server hosts the
-+    Corresponding Source, you remain obligated to ensure that it is
-+    available for as long as needed to satisfy these requirements.
-+
-+    e) Convey the object code using peer-to-peer transmission, provided
-+    you inform other peers where the object code and Corresponding
-+    Source of the work are being offered to the general public at no
-+    charge under subsection 6d.
-+
-+  A separable portion of the object code, whose source code is excluded
-+from the Corresponding Source as a System Library, need not be
-+included in conveying the object code work.
-+
-+  A "User Product" is either (1) a "consumer product", which means any
-+tangible personal property which is normally used for personal, family,
-+or household purposes, or (2) anything designed or sold for incorporation
-+into a dwelling.  In determining whether a product is a consumer product,
-+doubtful cases shall be resolved in favor of coverage.  For a particular
-+product received by a particular user, "normally used" refers to a
-+typical or common use of that class of product, regardless of the status
-+of the particular user or of the way in which the particular user
-+actually uses, or expects or is expected to use, the product.  A product
-+is a consumer product regardless of whether the product has substantial
-+commercial, industrial or non-consumer uses, unless such uses represent
-+the only significant mode of use of the product.
-+
-+  "Installation Information" for a User Product means any methods,
-+procedures, authorization keys, or other information required to install
-+and execute modified versions of a covered work in that User Product from
-+a modified version of its Corresponding Source.  The information must
-+suffice to ensure that the continued functioning of the modified object
-+code is in no case prevented or interfered with solely because
-+modification has been made.
-+
-+  If you convey an object code work under this section in, or with, or
-+specifically for use in, a User Product, and the conveying occurs as
-+part of a transaction in which the right of possession and use of the
-+User Product is transferred to the recipient in perpetuity or for a
-+fixed term (regardless of how the transaction is characterized), the
-+Corresponding Source conveyed under this section must be accompanied
-+by the Installation Information.  But this requirement does not apply
-+if neither you nor any third party retains the ability to install
-+modified object code on the User Product (for example, the work has
-+been installed in ROM).
-+
-+  The requirement to provide Installation Information does not include a
-+requirement to continue to provide support service, warranty, or updates
-+for a work that has been modified or installed by the recipient, or for
-+the User Product in which it has been modified or installed.  Access to a
-+network may be denied when the modification itself materially and
-+adversely affects the operation of the network or violates the rules and
-+protocols for communication across the network.
-+
-+  Corresponding Source conveyed, and Installation Information provided,
-+in accord with this section must be in a format that is publicly
-+documented (and with an implementation available to the public in
-+source code form), and must require no special password or key for
-+unpacking, reading or copying.
-+
-+  7. Additional Terms.
-+
-+  "Additional permissions" are terms that supplement the terms of this
-+License by making exceptions from one or more of its conditions.
-+Additional permissions that are applicable to the entire Program shall
-+be treated as though they were included in this License, to the extent
-+that they are valid under applicable law.  If additional permissions
-+apply only to part of the Program, that part may be used separately
-+under those permissions, but the entire Program remains governed by
-+this License without regard to the additional permissions.
-+
-+  When you convey a copy of a covered work, you may at your option
-+remove any additional permissions from that copy, or from any part of
-+it.  (Additional permissions may be written to require their own
-+removal in certain cases when you modify the work.)  You may place
-+additional permissions on material, added by you to a covered work,
-+for which you have or can give appropriate copyright permission.
-+
-+  Notwithstanding any other provision of this License, for material you
-+add to a covered work, you may (if authorized by the copyright holders of
-+that material) supplement the terms of this License with terms:
-+
-+    a) Disclaiming warranty or limiting liability differently from the
-+    terms of sections 15 and 16 of this License; or
-+
-+    b) Requiring preservation of specified reasonable legal notices or
-+    author attributions in that material or in the Appropriate Legal
-+    Notices displayed by works containing it; or
-+
-+    c) Prohibiting misrepresentation of the origin of that material, or
-+    requiring that modified versions of such material be marked in
-+    reasonable ways as different from the original version; or
-+
-+    d) Limiting the use for publicity purposes of names of licensors or
-+    authors of the material; or
-+
-+    e) Declining to grant rights under trademark law for use of some
-+    trade names, trademarks, or service marks; or
-+
-+    f) Requiring indemnification of licensors and authors of that
-+    material by anyone who conveys the material (or modified versions of
-+    it) with contractual assumptions of liability to the recipient, for
-+    any liability that these contractual assumptions directly impose on
-+    those licensors and authors.
-+
-+  All other non-permissive additional terms are considered "further
-+restrictions" within the meaning of section 10.  If the Program as you
-+received it, or any part of it, contains a notice stating that it is
-+governed by this License along with a term that is a further
-+restriction, you may remove that term.  If a license document contains
-+a further restriction but permits relicensing or conveying under this
-+License, you may add to a covered work material governed by the terms
-+of that license document, provided that the further restriction does
-+not survive such relicensing or conveying.
-+
-+  If you add terms to a covered work in accord with this section, you
-+must place, in the relevant source files, a statement of the
-+additional terms that apply to those files, or a notice indicating
-+where to find the applicable terms.
-+
-+  Additional terms, permissive or non-permissive, may be stated in the
-+form of a separately written license, or stated as exceptions;
-+the above requirements apply either way.
-+
-+  8. Termination.
-+
-+  You may not propagate or modify a covered work except as expressly
-+provided under this License.  Any attempt otherwise to propagate or
-+modify it is void, and will automatically terminate your rights under
-+this License (including any patent licenses granted under the third
-+paragraph of section 11).
-+
-+  However, if you cease all violation of this License, then your
-+license from a particular copyright holder is reinstated (a)
-+provisionally, unless and until the copyright holder explicitly and
-+finally terminates your license, and (b) permanently, if the copyright
-+holder fails to notify you of the violation by some reasonable means
-+prior to 60 days after the cessation.
-+
-+  Moreover, your license from a particular copyright holder is
-+reinstated permanently if the copyright holder notifies you of the
-+violation by some reasonable means, this is the first time you have
-+received notice of violation of this License (for any work) from that
-+copyright holder, and you cure the violation prior to 30 days after
-+your receipt of the notice.
-+
-+  Termination of your rights under this section does not terminate the
-+licenses of parties who have received copies or rights from you under
-+this License.  If your rights have been terminated and not permanently
-+reinstated, you do not qualify to receive new licenses for the same
-+material under section 10.
-+
-+  9. Acceptance Not Required for Having Copies.
-+
-+  You are not required to accept this License in order to receive or
-+run a copy of the Program.  Ancillary propagation of a covered work
-+occurring solely as a consequence of using peer-to-peer transmission
-+to receive a copy likewise does not require acceptance.  However,
-+nothing other than this License grants you permission to propagate or
-+modify any covered work.  These actions infringe copyright if you do
-+not accept this License.  Therefore, by modifying or propagating a
-+covered work, you indicate your acceptance of this License to do so.
-+
-+  10. Automatic Licensing of Downstream Recipients.
-+
-+  Each time you convey a covered work, the recipient automatically
-+receives a license from the original licensors, to run, modify and
-+propagate that work, subject to this License.  You are not responsible
-+for enforcing compliance by third parties with this License.
-+
-+  An "entity transaction" is a transaction transferring control of an
-+organization, or substantially all assets of one, or subdividing an
-+organization, or merging organizations.  If propagation of a covered
-+work results from an entity transaction, each party to that
-+transaction who receives a copy of the work also receives whatever
-+licenses to the work the party's predecessor in interest had or could
-+give under the previous paragraph, plus a right to possession of the
-+Corresponding Source of the work from the predecessor in interest, if
-+the predecessor has it or can get it with reasonable efforts.
-+
-+  You may not impose any further restrictions on the exercise of the
-+rights granted or affirmed under this License.  For example, you may
-+not impose a license fee, royalty, or other charge for exercise of
-+rights granted under this License, and you may not initiate litigation
-+(including a cross-claim or counterclaim in a lawsuit) alleging that
-+any patent claim is infringed by making, using, selling, offering for
-+sale, or importing the Program or any portion of it.
-+
-+  11. Patents.
-+
-+  A "contributor" is a copyright holder who authorizes use under this
-+License of the Program or a work on which the Program is based.  The
-+work thus licensed is called the contributor's "contributor version".
-+
-+  A contributor's "essential patent claims" are all patent claims
-+owned or controlled by the contributor, whether already acquired or
-+hereafter acquired, that would be infringed by some manner, permitted
-+by this License, of making, using, or selling its contributor version,
-+but do not include claims that would be infringed only as a
-+consequence of further modification of the contributor version.  For
-+purposes of this definition, "control" includes the right to grant
-+patent sublicenses in a manner consistent with the requirements of
-+this License.
-+
-+  Each contributor grants you a non-exclusive, worldwide, royalty-free
-+patent license under the contributor's essential patent claims, to
-+make, use, sell, offer for sale, import and otherwise run, modify and
-+propagate the contents of its contributor version.
-+
-+  In the following three paragraphs, a "patent license" is any express
-+agreement or commitment, however denominated, not to enforce a patent
-+(such as an express permission to practice a patent or covenant not to
-+sue for patent infringement).  To "grant" such a patent license to a
-+party means to make such an agreement or commitment not to enforce a
-+patent against the party.
-+
-+  If you convey a covered work, knowingly relying on a patent license,
-+and the Corresponding Source of the work is not available for anyone
-+to copy, free of charge and under the terms of this License, through a
-+publicly available network server or other readily accessible means,
-+then you must either (1) cause the Corresponding Source to be so
-+available, or (2) arrange to deprive yourself of the benefit of the
-+patent license for this particular work, or (3) arrange, in a manner
-+consistent with the requirements of this License, to extend the patent
-+license to downstream recipients.  "Knowingly relying" means you have
-+actual knowledge that, but for the patent license, your conveying the
-+covered work in a country, or your recipient's use of the covered work
-+in a country, would infringe one or more identifiable patents in that
-+country that you have reason to believe are valid.
-+
-+  If, pursuant to or in connection with a single transaction or
-+arrangement, you convey, or propagate by procuring conveyance of, a
-+covered work, and grant a patent license to some of the parties
-+receiving the covered work authorizing them to use, propagate, modify
-+or convey a specific copy of the covered work, then the patent license
-+you grant is automatically extended to all recipients of the covered
-+work and works based on it.
-+
-+  A patent license is "discriminatory" if it does not include within
-+the scope of its coverage, prohibits the exercise of, or is
-+conditioned on the non-exercise of one or more of the rights that are
-+specifically granted under this License.  You may not convey a covered
-+work if you are a party to an arrangement with a third party that is
-+in the business of distributing software, under which you make payment
-+to the third party based on the extent of your activity of conveying
-+the work, and under which the third party grants, to any of the
-+parties who would receive the covered work from you, a discriminatory
-+patent license (a) in connection with copies of the covered work
-+conveyed by you (or copies made from those copies), or (b) primarily
-+for and in connection with specific products or compilations that
-+contain the covered work, unless you entered into that arrangement,
-+or that patent license was granted, prior to 28 March 2007.
-+
-+  Nothing in this License shall be construed as excluding or limiting
-+any implied license or other defenses to infringement that may
-+otherwise be available to you under applicable patent law.
-+
-+  12. No Surrender of Others' Freedom.
-+
-+  If conditions are imposed on you (whether by court order, agreement or
-+otherwise) that contradict the conditions of this License, they do not
-+excuse you from the conditions of this License.  If you cannot convey a
-+covered work so as to satisfy simultaneously your obligations under this
-+License and any other pertinent obligations, then as a consequence you may
-+not convey it at all.  For example, if you agree to terms that obligate you
-+to collect a royalty for further conveying from those to whom you convey
-+the Program, the only way you could satisfy both those terms and this
-+License would be to refrain entirely from conveying the Program.
-+
-+  13. Use with the GNU Affero General Public License.
-+
-+  Notwithstanding any other provision of this License, you have
-+permission to link or combine any covered work with a work licensed
-+under version 3 of the GNU Affero General Public License into a single
-+combined work, and to convey the resulting work.  The terms of this
-+License will continue to apply to the part which is the covered work,
-+but the special requirements of the GNU Affero General Public License,
-+section 13, concerning interaction through a network will apply to the
-+combination as such.
-+
-+  14. Revised Versions of this License.
-+
-+  The Free Software Foundation may publish revised and/or new versions of
-+the GNU General Public License from time to time.  Such new versions will
-+be similar in spirit to the present version, but may differ in detail to
-+address new problems or concerns.
-+
-+  Each version is given a distinguishing version number.  If the
-+Program specifies that a certain numbered version of the GNU General
-+Public License "or any later version" applies to it, you have the
-+option of following the terms and conditions either of that numbered
-+version or of any later version published by the Free Software
-+Foundation.  If the Program does not specify a version number of the
-+GNU General Public License, you may choose any version ever published
-+by the Free Software Foundation.
-+
-+  If the Program specifies that a proxy can decide which future
-+versions of the GNU General Public License can be used, that proxy's
-+public statement of acceptance of a version permanently authorizes you
-+to choose that version for the Program.
-+
-+  Later license versions may give you additional or different
-+permissions.  However, no additional obligations are imposed on any
-+author or copyright holder as a result of your choosing to follow a
-+later version.
-+
-+  15. Disclaimer of Warranty.
-+
-+  THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY
-+APPLICABLE LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT
-+HOLDERS AND/OR OTHER PARTIES PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY
-+OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO,
-+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-+PURPOSE.  THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE PROGRAM
-+IS WITH YOU.  SHOULD THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF
-+ALL NECESSARY SERVICING, REPAIR OR CORRECTION.
-+
-+  16. Limitation of Liability.
-+
-+  IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING
-+WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS
-+THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY
-+GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE
-+USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED TO LOSS OF
-+DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD
-+PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS),
-+EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF
-+SUCH DAMAGES.
-+
-+  17. Interpretation of Sections 15 and 16.
-+
-+  If the disclaimer of warranty and limitation of liability provided
-+above cannot be given local legal effect according to their terms,
-+reviewing courts shall apply local law that most closely approximates
-+an absolute waiver of all civil liability in connection with the
-+Program, unless a warranty or assumption of liability accompanies a
-+copy of the Program in return for a fee.
-+
-+                     END OF TERMS AND CONDITIONS
-+
-+            How to Apply These Terms to Your New Programs
-+
-+  If you develop a new program, and you want it to be of the greatest
-+possible use to the public, the best way to achieve this is to make it
-+free software which everyone can redistribute and change under these terms.
-+
-+  To do so, attach the following notices to the program.  It is safest
-+to attach them to the start of each source file to most effectively
-+state the exclusion of warranty; and each file should have at least
-+the "copyright" line and a pointer to where the full notice is found.
-+
-+    <one line to give the program's name and a brief idea of what it does.>
-+    Copyright (C) <year>  <name of author>
-+
-+    This program is free software: you can redistribute it and/or modify
-+    it under the terms of the GNU General Public License as published by
-+    the Free Software Foundation, either version 3 of the License, or
-+    (at your option) any later version.
-+
-+    This program is distributed in the hope that it will be useful,
-+    but WITHOUT ANY WARRANTY; without even the implied warranty of
-+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-+    GNU General Public License for more details.
-+
-+    You should have received a copy of the GNU General Public License
-+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-+
-+Also add information on how to contact you by electronic and paper mail.
-+
-+  If the program does terminal interaction, make it output a short
-+notice like this when it starts in an interactive mode:
-+
-+    <program>  Copyright (C) <year>  <name of author>
-+    This program comes with ABSOLUTELY NO WARRANTY; for details type `show w'.
-+    This is free software, and you are welcome to redistribute it
-+    under certain conditions; type `show c' for details.
-+
-+The hypothetical commands `show w' and `show c' should show the appropriate
-+parts of the General Public License.  Of course, your program's commands
-+might be different; for a GUI interface, you would use an "about box".
-+
-+  You should also get your employer (if you work as a programmer) or school,
-+if any, to sign a "copyright disclaimer" for the program, if necessary.
-+For more information on this, and how to apply and follow the GNU GPL, see
-+<https://www.gnu.org/licenses/>.
-+
-+  The GNU General Public License does not permit incorporating your program
-+into proprietary programs.  If your program is a subroutine library, you
-+may consider it more useful to permit linking proprietary applications with
-+the library.  If this is what you want to do, use the GNU Lesser General
-+Public License instead of this License.  But first, please read
-+<https://www.gnu.org/licenses/why-not-lgpl.html>.
-diff --git a/VendorLicenses/lara-f2/LICENSE_Terminus_GPL-3.0.txt b/VendorLicenses/lara-f2/LICENSE_Terminus_GPL-3.0.txt
-new file mode 100644
-index 0000000..f288702
---- /dev/null
-+++ b/VendorLicenses/lara-f2/LICENSE_Terminus_GPL-3.0.txt
-@@ -0,0 +1,674 @@
-+                    GNU GENERAL PUBLIC LICENSE
-+                       Version 3, 29 June 2007
-+
-+ Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
-+ Everyone is permitted to copy and distribute verbatim copies
-+ of this license document, but changing it is not allowed.
-+
-+                            Preamble
-+
-+  The GNU General Public License is a free, copyleft license for
-+software and other kinds of works.
-+
-+  The licenses for most software and other practical works are designed
-+to take away your freedom to share and change the works.  By contrast,
-+the GNU General Public License is intended to guarantee your freedom to
-+share and change all versions of a program--to make sure it remains free
-+software for all its users.  We, the Free Software Foundation, use the
-+GNU General Public License for most of our software; it applies also to
-+any other work released this way by its authors.  You can apply it to
-+your programs, too.
-+
-+  When we speak of free software, we are referring to freedom, not
-+price.  Our General Public Licenses are designed to make sure that you
-+have the freedom to distribute copies of free software (and charge for
-+them if you wish), that you receive source code or can get it if you
-+want it, that you can change the software or use pieces of it in new
-+free programs, and that you know you can do these things.
-+
-+  To protect your rights, we need to prevent others from denying you
-+these rights or asking you to surrender the rights.  Therefore, you have
-+certain responsibilities if you distribute copies of the software, or if
-+you modify it: responsibilities to respect the freedom of others.
-+
-+  For example, if you distribute copies of such a program, whether
-+gratis or for a fee, you must pass on to the recipients the same
-+freedoms that you received.  You must make sure that they, too, receive
-+or can get the source code.  And you must show them these terms so they
-+know their rights.
-+
-+  Developers that use the GNU GPL protect your rights with two steps:
-+(1) assert copyright on the software, and (2) offer you this License
-+giving you legal permission to copy, distribute and/or modify it.
-+
-+  For the developers' and authors' protection, the GPL clearly explains
-+that there is no warranty for this free software.  For both users' and
-+authors' sake, the GPL requires that modified versions be marked as
-+changed, so that their problems will not be attributed erroneously to
-+authors of previous versions.
-+
-+  Some devices are designed to deny users access to install or run
-+modified versions of the software inside them, although the manufacturer
-+can do so.  This is fundamentally incompatible with the aim of
-+protecting users' freedom to change the software.  The systematic
-+pattern of such abuse occurs in the area of products for individuals to
-+use, which is precisely where it is most unacceptable.  Therefore, we
-+have designed this version of the GPL to prohibit the practice for those
-+products.  If such problems arise substantially in other domains, we
-+stand ready to extend this provision to those domains in future versions
-+of the GPL, as needed to protect the freedom of users.
-+
-+  Finally, every program is threatened constantly by software patents.
-+States should not allow patents to restrict development and use of
-+software on general-purpose computers, but in those that do, we wish to
-+avoid the special danger that patents applied to a free program could
-+make it effectively proprietary.  To prevent this, the GPL assures that
-+patents cannot be used to render the program non-free.
-+
-+  The precise terms and conditions for copying, distribution and
-+modification follow.
-+
-+                       TERMS AND CONDITIONS
-+
-+  0. Definitions.
-+
-+  "This License" refers to version 3 of the GNU General Public License.
-+
-+  "Copyright" also means copyright-like laws that apply to other kinds of
-+works, such as semiconductor masks.
-+
-+  "The Program" refers to any copyrightable work licensed under this
-+License.  Each licensee is addressed as "you".  "Licensees" and
-+"recipients" may be individuals or organizations.
-+
-+  To "modify" a work means to copy from or adapt all or part of the work
-+in a fashion requiring copyright permission, other than the making of an
-+exact copy.  The resulting work is called a "modified version" of the
-+earlier work or a work "based on" the earlier work.
-+
-+  A "covered work" means either the unmodified Program or a work based
-+on the Program.
-+
-+  To "propagate" a work means to do anything with it that, without
-+permission, would make you directly or secondarily liable for
-+infringement under applicable copyright law, except executing it on a
-+computer or modifying a private copy.  Propagation includes copying,
-+distribution (with or without modification), making available to the
-+public, and in some countries other activities as well.
-+
-+  To "convey" a work means any kind of propagation that enables other
-+parties to make or receive copies.  Mere interaction with a user through
-+a computer network, with no transfer of a copy, is not conveying.
-+
-+  An interactive user interface displays "Appropriate Legal Notices"
-+to the extent that it includes a convenient and prominently visible
-+feature that (1) displays an appropriate copyright notice, and (2)
-+tells the user that there is no warranty for the work (except to the
-+extent that warranties are provided), that licensees may convey the
-+work under this License, and how to view a copy of this License.  If
-+the interface presents a list of user commands or options, such as a
-+menu, a prominent item in the list meets this criterion.
-+
-+  1. Source Code.
-+
-+  The "source code" for a work means the preferred form of the work
-+for making modifications to it.  "Object code" means any non-source
-+form of a work.
-+
-+  A "Standard Interface" means an interface that either is an official
-+standard defined by a recognized standards body, or, in the case of
-+interfaces specified for a particular programming language, one that
-+is widely used among developers working in that language.
-+
-+  The "System Libraries" of an executable work include anything, other
-+than the work as a whole, that (a) is included in the normal form of
-+packaging a Major Component, but which is not part of that Major
-+Component, and (b) serves only to enable use of the work with that
-+Major Component, or to implement a Standard Interface for which an
-+implementation is available to the public in source code form.  A
-+"Major Component", in this context, means a major essential component
-+(kernel, window system, and so on) of the specific operating system
-+(if any) on which the executable work runs, or a compiler used to
-+produce the work, or an object code interpreter used to run it.
-+
-+  The "Corresponding Source" for a work in object code form means all
-+the source code needed to generate, install, and (for an executable
-+work) run the object code and to modify the work, including scripts to
-+control those activities.  However, it does not include the work's
-+System Libraries, or general-purpose tools or generally available free
-+programs which are used unmodified in performing those activities but
-+which are not part of the work.  For example, Corresponding Source
-+includes interface definition files associated with source files for
-+the work, and the source code for shared libraries and dynamically
-+linked subprograms that the work is specifically designed to require,
-+such as by intimate data communication or control flow between those
-+subprograms and other parts of the work.
-+
-+  The Corresponding Source need not include anything that users
-+can regenerate automatically from other parts of the Corresponding
-+Source.
-+
-+  The Corresponding Source for a work in source code form is that
-+same work.
-+
-+  2. Basic Permissions.
-+
-+  All rights granted under this License are granted for the term of
-+copyright on the Program, and are irrevocable provided the stated
-+conditions are met.  This License explicitly affirms your unlimited
-+permission to run the unmodified Program.  The output from running a
-+covered work is covered by this License only if the output, given its
-+content, constitutes a covered work.  This License acknowledges your
-+rights of fair use or other equivalent, as provided by copyright law.
-+
-+  You may make, run and propagate covered works that you do not
-+convey, without conditions so long as your license otherwise remains
-+in force.  You may convey covered works to others for the sole purpose
-+of having them make modifications exclusively for you, or provide you
-+with facilities for running those works, provided that you comply with
-+the terms of this License in conveying all material for which you do
-+not control copyright.  Those thus making or running the covered works
-+for you must do so exclusively on your behalf, under your direction
-+and control, on terms that prohibit them from making any copies of
-+your copyrighted material outside their relationship with you.
-+
-+  Conveying under any other circumstances is permitted solely under
-+the conditions stated below.  Sublicensing is not allowed; section 10
-+makes it unnecessary.
-+
-+  3. Protecting Users' Legal Rights From Anti-Circumvention Law.
-+
-+  No covered work shall be deemed part of an effective technological
-+measure under any applicable law fulfilling obligations under article
-+11 of the WIPO copyright treaty adopted on 20 December 1996, or
-+similar laws prohibiting or restricting circumvention of such
-+measures.
-+
-+  When you convey a covered work, you waive any legal power to forbid
-+circumvention of technological measures to the extent such circumvention
-+is effected by exercising rights under this License with respect to
-+the covered work, and you disclaim any intention to limit operation or
-+modification of the work as a means of enforcing, against the work's
-+users, your or third parties' legal rights to forbid circumvention of
-+technological measures.
-+
-+  4. Conveying Verbatim Copies.
-+
-+  You may convey verbatim copies of the Program's source code as you
-+receive it, in any medium, provided that you conspicuously and
-+appropriately publish on each copy an appropriate copyright notice;
-+keep intact all notices stating that this License and any
-+non-permissive terms added in accord with section 7 apply to the code;
-+keep intact all notices of the absence of any warranty; and give all
-+recipients a copy of this License along with the Program.
-+
-+  You may charge any price or no price for each copy that you convey,
-+and you may offer support or warranty protection for a fee.
-+
-+  5. Conveying Modified Source Versions.
-+
-+  You may convey a work based on the Program, or the modifications to
-+produce it from the Program, in the form of source code under the
-+terms of section 4, provided that you also meet all of these conditions:
-+
-+    a) The work must carry prominent notices stating that you modified
-+    it, and giving a relevant date.
-+
-+    b) The work must carry prominent notices stating that it is
-+    released under this License and any conditions added under section
-+    7.  This requirement modifies the requirement in section 4 to
-+    "keep intact all notices".
-+
-+    c) You must license the entire work, as a whole, under this
-+    License to anyone who comes into possession of a copy.  This
-+    License will therefore apply, along with any applicable section 7
-+    additional terms, to the whole of the work, and all its parts,
-+    regardless of how they are packaged.  This License gives no
-+    permission to license the work in any other way, but it does not
-+    invalidate such permission if you have separately received it.
-+
-+    d) If the work has interactive user interfaces, each must display
-+    Appropriate Legal Notices; however, if the Program has interactive
-+    interfaces that do not display Appropriate Legal Notices, your
-+    work need not make them do so.
-+
-+  A compilation of a covered work with other separate and independent
-+works, which are not by their nature extensions of the covered work,
-+and which are not combined with it such as to form a larger program,
-+in or on a volume of a storage or distribution medium, is called an
-+"aggregate" if the compilation and its resulting copyright are not
-+used to limit the access or legal rights of the compilation's users
-+beyond what the individual works permit.  Inclusion of a covered work
-+in an aggregate does not cause this License to apply to the other
-+parts of the aggregate.
-+
-+  6. Conveying Non-Source Forms.
-+
-+  You may convey a covered work in object code form under the terms
-+of sections 4 and 5, provided that you also convey the
-+machine-readable Corresponding Source under the terms of this License,
-+in one of these ways:
-+
-+    a) Convey the object code in, or embodied in, a physical product
-+    (including a physical distribution medium), accompanied by the
-+    Corresponding Source fixed on a durable physical medium
-+    customarily used for software interchange.
-+
-+    b) Convey the object code in, or embodied in, a physical product
-+    (including a physical distribution medium), accompanied by a
-+    written offer, valid for at least three years and valid for as
-+    long as you offer spare parts or customer support for that product
-+    model, to give anyone who possesses the object code either (1) a
-+    copy of the Corresponding Source for all the software in the
-+    product that is covered by this License, on a durable physical
-+    medium customarily used for software interchange, for a price no
-+    more than your reasonable cost of physically performing this
-+    conveying of source, or (2) access to copy the
-+    Corresponding Source from a network server at no charge.
-+
-+    c) Convey individual copies of the object code with a copy of the
-+    written offer to provide the Corresponding Source.  This
-+    alternative is allowed only occasionally and noncommercially, and
-+    only if you received the object code with such an offer, in accord
-+    with subsection 6b.
-+
-+    d) Convey the object code by offering access from a designated
-+    place (gratis or for a charge), and offer equivalent access to the
-+    Corresponding Source in the same way through the same place at no
-+    further charge.  You need not require recipients to copy the
-+    Corresponding Source along with the object code.  If the place to
-+    copy the object code is a network server, the Corresponding Source
-+    may be on a different server (operated by you or a third party)
-+    that supports equivalent copying facilities, provided you maintain
-+    clear directions next to the object code saying where to find the
-+    Corresponding Source.  Regardless of what server hosts the
-+    Corresponding Source, you remain obligated to ensure that it is
-+    available for as long as needed to satisfy these requirements.
-+
-+    e) Convey the object code using peer-to-peer transmission, provided
-+    you inform other peers where the object code and Corresponding
-+    Source of the work are being offered to the general public at no
-+    charge under subsection 6d.
-+
-+  A separable portion of the object code, whose source code is excluded
-+from the Corresponding Source as a System Library, need not be
-+included in conveying the object code work.
-+
-+  A "User Product" is either (1) a "consumer product", which means any
-+tangible personal property which is normally used for personal, family,
-+or household purposes, or (2) anything designed or sold for incorporation
-+into a dwelling.  In determining whether a product is a consumer product,
-+doubtful cases shall be resolved in favor of coverage.  For a particular
-+product received by a particular user, "normally used" refers to a
-+typical or common use of that class of product, regardless of the status
-+of the particular user or of the way in which the particular user
-+actually uses, or expects or is expected to use, the product.  A product
-+is a consumer product regardless of whether the product has substantial
-+commercial, industrial or non-consumer uses, unless such uses represent
-+the only significant mode of use of the product.
-+
-+  "Installation Information" for a User Product means any methods,
-+procedures, authorization keys, or other information required to install
-+and execute modified versions of a covered work in that User Product from
-+a modified version of its Corresponding Source.  The information must
-+suffice to ensure that the continued functioning of the modified object
-+code is in no case prevented or interfered with solely because
-+modification has been made.
-+
-+  If you convey an object code work under this section in, or with, or
-+specifically for use in, a User Product, and the conveying occurs as
-+part of a transaction in which the right of possession and use of the
-+User Product is transferred to the recipient in perpetuity or for a
-+fixed term (regardless of how the transaction is characterized), the
-+Corresponding Source conveyed under this section must be accompanied
-+by the Installation Information.  But this requirement does not apply
-+if neither you nor any third party retains the ability to install
-+modified object code on the User Product (for example, the work has
-+been installed in ROM).
-+
-+  The requirement to provide Installation Information does not include a
-+requirement to continue to provide support service, warranty, or updates
-+for a work that has been modified or installed by the recipient, or for
-+the User Product in which it has been modified or installed.  Access to a
-+network may be denied when the modification itself materially and
-+adversely affects the operation of the network or violates the rules and
-+protocols for communication across the network.
-+
-+  Corresponding Source conveyed, and Installation Information provided,
-+in accord with this section must be in a format that is publicly
-+documented (and with an implementation available to the public in
-+source code form), and must require no special password or key for
-+unpacking, reading or copying.
-+
-+  7. Additional Terms.
-+
-+  "Additional permissions" are terms that supplement the terms of this
-+License by making exceptions from one or more of its conditions.
-+Additional permissions that are applicable to the entire Program shall
-+be treated as though they were included in this License, to the extent
-+that they are valid under applicable law.  If additional permissions
-+apply only to part of the Program, that part may be used separately
-+under those permissions, but the entire Program remains governed by
-+this License without regard to the additional permissions.
-+
-+  When you convey a copy of a covered work, you may at your option
-+remove any additional permissions from that copy, or from any part of
-+it.  (Additional permissions may be written to require their own
-+removal in certain cases when you modify the work.)  You may place
-+additional permissions on material, added by you to a covered work,
-+for which you have or can give appropriate copyright permission.
-+
-+  Notwithstanding any other provision of this License, for material you
-+add to a covered work, you may (if authorized by the copyright holders of
-+that material) supplement the terms of this License with terms:
-+
-+    a) Disclaiming warranty or limiting liability differently from the
-+    terms of sections 15 and 16 of this License; or
-+
-+    b) Requiring preservation of specified reasonable legal notices or
-+    author attributions in that material or in the Appropriate Legal
-+    Notices displayed by works containing it; or
-+
-+    c) Prohibiting misrepresentation of the origin of that material, or
-+    requiring that modified versions of such material be marked in
-+    reasonable ways as different from the original version; or
-+
-+    d) Limiting the use for publicity purposes of names of licensors or
-+    authors of the material; or
-+
-+    e) Declining to grant rights under trademark law for use of some
-+    trade names, trademarks, or service marks; or
-+
-+    f) Requiring indemnification of licensors and authors of that
-+    material by anyone who conveys the material (or modified versions of
-+    it) with contractual assumptions of liability to the recipient, for
-+    any liability that these contractual assumptions directly impose on
-+    those licensors and authors.
-+
-+  All other non-permissive additional terms are considered "further
-+restrictions" within the meaning of section 10.  If the Program as you
-+received it, or any part of it, contains a notice stating that it is
-+governed by this License along with a term that is a further
-+restriction, you may remove that term.  If a license document contains
-+a further restriction but permits relicensing or conveying under this
-+License, you may add to a covered work material governed by the terms
-+of that license document, provided that the further restriction does
-+not survive such relicensing or conveying.
-+
-+  If you add terms to a covered work in accord with this section, you
-+must place, in the relevant source files, a statement of the
-+additional terms that apply to those files, or a notice indicating
-+where to find the applicable terms.
-+
-+  Additional terms, permissive or non-permissive, may be stated in the
-+form of a separately written license, or stated as exceptions;
-+the above requirements apply either way.
-+
-+  8. Termination.
-+
-+  You may not propagate or modify a covered work except as expressly
-+provided under this License.  Any attempt otherwise to propagate or
-+modify it is void, and will automatically terminate your rights under
-+this License (including any patent licenses granted under the third
-+paragraph of section 11).
-+
-+  However, if you cease all violation of this License, then your
-+license from a particular copyright holder is reinstated (a)
-+provisionally, unless and until the copyright holder explicitly and
-+finally terminates your license, and (b) permanently, if the copyright
-+holder fails to notify you of the violation by some reasonable means
-+prior to 60 days after the cessation.
-+
-+  Moreover, your license from a particular copyright holder is
-+reinstated permanently if the copyright holder notifies you of the
-+violation by some reasonable means, this is the first time you have
-+received notice of violation of this License (for any work) from that
-+copyright holder, and you cure the violation prior to 30 days after
-+your receipt of the notice.
-+
-+  Termination of your rights under this section does not terminate the
-+licenses of parties who have received copies or rights from you under
-+this License.  If your rights have been terminated and not permanently
-+reinstated, you do not qualify to receive new licenses for the same
-+material under section 10.
-+
-+  9. Acceptance Not Required for Having Copies.
-+
-+  You are not required to accept this License in order to receive or
-+run a copy of the Program.  Ancillary propagation of a covered work
-+occurring solely as a consequence of using peer-to-peer transmission
-+to receive a copy likewise does not require acceptance.  However,
-+nothing other than this License grants you permission to propagate or
-+modify any covered work.  These actions infringe copyright if you do
-+not accept this License.  Therefore, by modifying or propagating a
-+covered work, you indicate your acceptance of this License to do so.
-+
-+  10. Automatic Licensing of Downstream Recipients.
-+
-+  Each time you convey a covered work, the recipient automatically
-+receives a license from the original licensors, to run, modify and
-+propagate that work, subject to this License.  You are not responsible
-+for enforcing compliance by third parties with this License.
-+
-+  An "entity transaction" is a transaction transferring control of an
-+organization, or substantially all assets of one, or subdividing an
-+organization, or merging organizations.  If propagation of a covered
-+work results from an entity transaction, each party to that
-+transaction who receives a copy of the work also receives whatever
-+licenses to the work the party's predecessor in interest had or could
-+give under the previous paragraph, plus a right to possession of the
-+Corresponding Source of the work from the predecessor in interest, if
-+the predecessor has it or can get it with reasonable efforts.
-+
-+  You may not impose any further restrictions on the exercise of the
-+rights granted or affirmed under this License.  For example, you may
-+not impose a license fee, royalty, or other charge for exercise of
-+rights granted under this License, and you may not initiate litigation
-+(including a cross-claim or counterclaim in a lawsuit) alleging that
-+any patent claim is infringed by making, using, selling, offering for
-+sale, or importing the Program or any portion of it.
-+
-+  11. Patents.
-+
-+  A "contributor" is a copyright holder who authorizes use under this
-+License of the Program or a work on which the Program is based.  The
-+work thus licensed is called the contributor's "contributor version".
-+
-+  A contributor's "essential patent claims" are all patent claims
-+owned or controlled by the contributor, whether already acquired or
-+hereafter acquired, that would be infringed by some manner, permitted
-+by this License, of making, using, or selling its contributor version,
-+but do not include claims that would be infringed only as a
-+consequence of further modification of the contributor version.  For
-+purposes of this definition, "control" includes the right to grant
-+patent sublicenses in a manner consistent with the requirements of
-+this License.
-+
-+  Each contributor grants you a non-exclusive, worldwide, royalty-free
-+patent license under the contributor's essential patent claims, to
-+make, use, sell, offer for sale, import and otherwise run, modify and
-+propagate the contents of its contributor version.
-+
-+  In the following three paragraphs, a "patent license" is any express
-+agreement or commitment, however denominated, not to enforce a patent
-+(such as an express permission to practice a patent or covenant not to
-+sue for patent infringement).  To "grant" such a patent license to a
-+party means to make such an agreement or commitment not to enforce a
-+patent against the party.
-+
-+  If you convey a covered work, knowingly relying on a patent license,
-+and the Corresponding Source of the work is not available for anyone
-+to copy, free of charge and under the terms of this License, through a
-+publicly available network server or other readily accessible means,
-+then you must either (1) cause the Corresponding Source to be so
-+available, or (2) arrange to deprive yourself of the benefit of the
-+patent license for this particular work, or (3) arrange, in a manner
-+consistent with the requirements of this License, to extend the patent
-+license to downstream recipients.  "Knowingly relying" means you have
-+actual knowledge that, but for the patent license, your conveying the
-+covered work in a country, or your recipient's use of the covered work
-+in a country, would infringe one or more identifiable patents in that
-+country that you have reason to believe are valid.
-+
-+  If, pursuant to or in connection with a single transaction or
-+arrangement, you convey, or propagate by procuring conveyance of, a
-+covered work, and grant a patent license to some of the parties
-+receiving the covered work authorizing them to use, propagate, modify
-+or convey a specific copy of the covered work, then the patent license
-+you grant is automatically extended to all recipients of the covered
-+work and works based on it.
-+
-+  A patent license is "discriminatory" if it does not include within
-+the scope of its coverage, prohibits the exercise of, or is
-+conditioned on the non-exercise of one or more of the rights that are
-+specifically granted under this License.  You may not convey a covered
-+work if you are a party to an arrangement with a third party that is
-+in the business of distributing software, under which you make payment
-+to the third party based on the extent of your activity of conveying
-+the work, and under which the third party grants, to any of the
-+parties who would receive the covered work from you, a discriminatory
-+patent license (a) in connection with copies of the covered work
-+conveyed by you (or copies made from those copies), or (b) primarily
-+for and in connection with specific products or compilations that
-+contain the covered work, unless you entered into that arrangement,
-+or that patent license was granted, prior to 28 March 2007.
-+
-+  Nothing in this License shall be construed as excluding or limiting
-+any implied license or other defenses to infringement that may
-+otherwise be available to you under applicable patent law.
-+
-+  12. No Surrender of Others' Freedom.
-+
-+  If conditions are imposed on you (whether by court order, agreement or
-+otherwise) that contradict the conditions of this License, they do not
-+excuse you from the conditions of this License.  If you cannot convey a
-+covered work so as to satisfy simultaneously your obligations under this
-+License and any other pertinent obligations, then as a consequence you may
-+not convey it at all.  For example, if you agree to terms that obligate you
-+to collect a royalty for further conveying from those to whom you convey
-+the Program, the only way you could satisfy both those terms and this
-+License would be to refrain entirely from conveying the Program.
-+
-+  13. Use with the GNU Affero General Public License.
-+
-+  Notwithstanding any other provision of this License, you have
-+permission to link or combine any covered work with a work licensed
-+under version 3 of the GNU Affero General Public License into a single
-+combined work, and to convey the resulting work.  The terms of this
-+License will continue to apply to the part which is the covered work,
-+but the special requirements of the GNU Affero General Public License,
-+section 13, concerning interaction through a network will apply to the
-+combination as such.
-+
-+  14. Revised Versions of this License.
-+
-+  The Free Software Foundation may publish revised and/or new versions of
-+the GNU General Public License from time to time.  Such new versions will
-+be similar in spirit to the present version, but may differ in detail to
-+address new problems or concerns.
-+
-+  Each version is given a distinguishing version number.  If the
-+Program specifies that a certain numbered version of the GNU General
-+Public License "or any later version" applies to it, you have the
-+option of following the terms and conditions either of that numbered
-+version or of any later version published by the Free Software
-+Foundation.  If the Program does not specify a version number of the
-+GNU General Public License, you may choose any version ever published
-+by the Free Software Foundation.
-+
-+  If the Program specifies that a proxy can decide which future
-+versions of the GNU General Public License can be used, that proxy's
-+public statement of acceptance of a version permanently authorizes you
-+to choose that version for the Program.
-+
-+  Later license versions may give you additional or different
-+permissions.  However, no additional obligations are imposed on any
-+author or copyright holder as a result of your choosing to follow a
-+later version.
-+
-+  15. Disclaimer of Warranty.
-+
-+  THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY
-+APPLICABLE LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT
-+HOLDERS AND/OR OTHER PARTIES PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY
-+OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO,
-+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-+PURPOSE.  THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE PROGRAM
-+IS WITH YOU.  SHOULD THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF
-+ALL NECESSARY SERVICING, REPAIR OR CORRECTION.
-+
-+  16. Limitation of Liability.
-+
-+  IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING
-+WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS
-+THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY
-+GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE
-+USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED TO LOSS OF
-+DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD
-+PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS),
-+EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF
-+SUCH DAMAGES.
-+
-+  17. Interpretation of Sections 15 and 16.
-+
-+  If the disclaimer of warranty and limitation of liability provided
-+above cannot be given local legal effect according to their terms,
-+reviewing courts shall apply local law that most closely approximates
-+an absolute waiver of all civil liability in connection with the
-+Program, unless a warranty or assumption of liability accompanies a
-+copy of the Program in return for a fee.
-+
-+                     END OF TERMS AND CONDITIONS
-+
-+            How to Apply These Terms to Your New Programs
-+
-+  If you develop a new program, and you want it to be of the greatest
-+possible use to the public, the best way to achieve this is to make it
-+free software which everyone can redistribute and change under these terms.
-+
-+  To do so, attach the following notices to the program.  It is safest
-+to attach them to the start of each source file to most effectively
-+state the exclusion of warranty; and each file should have at least
-+the "copyright" line and a pointer to where the full notice is found.
-+
-+    <one line to give the program's name and a brief idea of what it does.>
-+    Copyright (C) <year>  <name of author>
-+
-+    This program is free software: you can redistribute it and/or modify
-+    it under the terms of the GNU General Public License as published by
-+    the Free Software Foundation, either version 3 of the License, or
-+    (at your option) any later version.
-+
-+    This program is distributed in the hope that it will be useful,
-+    but WITHOUT ANY WARRANTY; without even the implied warranty of
-+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-+    GNU General Public License for more details.
-+
-+    You should have received a copy of the GNU General Public License
-+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-+
-+Also add information on how to contact you by electronic and paper mail.
-+
-+  If the program does terminal interaction, make it output a short
-+notice like this when it starts in an interactive mode:
-+
-+    <program>  Copyright (C) <year>  <name of author>
-+    This program comes with ABSOLUTELY NO WARRANTY; for details type `show w'.
-+    This is free software, and you are welcome to redistribute it
-+    under certain conditions; type `show c' for details.
-+
-+The hypothetical commands `show w' and `show c' should show the appropriate
-+parts of the General Public License.  Of course, your program's commands
-+might be different; for a GUI interface, you would use an "about box".
-+
-+  You should also get your employer (if you work as a programmer) or school,
-+if any, to sign a "copyright disclaimer" for the program, if necessary.
-+For more information on this, and how to apply and follow the GNU GPL, see
-+<https://www.gnu.org/licenses/>.
-+
-+  The GNU General Public License does not permit incorporating your program
-+into proprietary programs.  If your program is a subroutine library, you
-+may consider it more useful to permit linking proprietary applications with
-+the library.  If this is what you want to do, use the GNU Lesser General
-+Public License instead of this License.  But first, please read
-+<https://www.gnu.org/licenses/why-not-lgpl.html>.
-diff --git a/VendorLicenses/lara-f2/LICENSE_XPF.md b/VendorLicenses/lara-f2/LICENSE_XPF.md
-new file mode 100644
-index 0000000..9e0c111
---- /dev/null
-+++ b/VendorLicenses/lara-f2/LICENSE_XPF.md
-@@ -0,0 +1,21 @@
-+MIT License
-+
-+Copyright (c) 2024 Lars Fröder
-+
-+Permission is hereby granted, free of charge, to any person obtaining a copy
-+of this software and associated documentation files (the "Software"), to deal
-+in the Software without restriction, including without limitation the rights
-+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-+copies of the Software, and to permit persons to whom the Software is
-+furnished to do so, subject to the following conditions:
-+
-+The above copyright notice and this permission notice shall be included in all
-+copies or substantial portions of the Software.
-+
-+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-+SOFTWARE.
-diff --git a/VendorLicenses/lara-f2/LICENSE_libgrabkernel2.md b/VendorLicenses/lara-f2/LICENSE_libgrabkernel2.md
-new file mode 100644
-index 0000000..9b0d95a
---- /dev/null
-+++ b/VendorLicenses/lara-f2/LICENSE_libgrabkernel2.md
-@@ -0,0 +1,7 @@
-+Copyright 2024 Alfie CG
-+
-+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-+
-+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-+
-+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-\ No newline at end of file
-diff --git a/VendorLicenses/lara-f2/NOTICE_Terminus.txt b/VendorLicenses/lara-f2/NOTICE_Terminus.txt
-new file mode 100644
-index 0000000..1d4c031
---- /dev/null
-+++ b/VendorLicenses/lara-f2/NOTICE_Terminus.txt
-@@ -0,0 +1,25 @@
-+Terminus-derived code and template resources
-+=============================================
-+
-+Source project: Terminus (Revealer-team/Terminus, https://github.com/Revealer-team/Terminus),
-+upstream commit e7814d9e1846b153881402d0c6b0c071b9c1f096, and the earlier
-+Terminus snapshot credited by Cyanide-terminus (0d8a8480d589a60210fd8b4d599d2b688916bd49).
-+
-+Copyright: 0xjohnny and Terminus contributors (including ecc521, forcequitOS,
-+htrowii, weezerOSINT, Zword, Alfie CG, opa334, wh1te4ever, Siguza as applicable).
-+
-+License: GNU General Public License v3.0 (GPL-3.0). See LICENSE_Terminus_GPL-3.0.txt
-+and the repository LICENSE. lara-f2 is distributed under GNU AGPL-3.0.
-+
-+Files adapted/derived from Terminus in this repository:
-+- lara/kexploit/libkrw.m (ANE transport, F2 templates, carrier/read/write primitives)
-+- lara/kexploit/TaskRop/RemoteCall.m (Terminus-style exception-reply session)
-+- lara/kexploit/terminus_templates/*.hwx (verbatim Terminus template resources)
-+- lara/kexploit/offsets_profile.m / .h (sealed template/carrier/read_relay/bulk/
-+  remote_call profile parsing and structural invariant validation, modeled on
-+  Terminus sources/kaslr/kernel_layout.c and sources/krw/target.m)
-+
-+Modifications: adapted to lara-f2's signed remote profile model, wide-VA/MTE tag
-+handling, data-only post-exploit layer, and RemoteCall synthetic worker lifecycle.
-+The Terminus templates are bundled unmodified and verified by size/SHA-256 from the
-+signed profile.
 diff --git a/VendorLicenses/lara-f2/lara-f2-LICENSE b/VendorLicenses/lara-f2/lara-f2-LICENSE
 new file mode 100644
 index 0000000..0ad25db
