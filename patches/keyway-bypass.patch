@@ -358,7 +358,7 @@ index 85144c2..ebade5a 100644
        }
      }
 diff --git a/AltStore/TabBarController.swift b/AltStore/TabBarController.swift
-index ac571f7..36e6a59 100644
+index ac571f7..a4ce8c5 100644
 --- a/AltStore/TabBarController.swift
 +++ b/AltStore/TabBarController.swift
 @@ -112,6 +112,12 @@ final class TabBarController: UITabBarController
@@ -374,7 +374,7 @@ index ac571f7..36e6a59 100644
      }
      
      override func viewWillAppear(_ animated: Bool)
-@@ -198,6 +204,32 @@ extension TabBarController
+@@ -198,6 +204,33 @@ extension TabBarController
  
  private extension TabBarController
  {
@@ -391,7 +391,8 @@ index ac571f7..36e6a59 100644
 +        self.tabBar.tintColor = color
 +        if #available(iOS 18.0, *)
 +        {
-+            self.sidebar.tintColor = color
++            // UITabBarController.Sidebar has no tintColor of its own; it inherits the tab bar
++            // controller's view tint. Re-seat each template image so UIKit redraws the rows.
 +            for tab in self.tabs
 +            {
 +                if let image = tab.image { tab.image = image.withRenderingMode(.alwaysTemplate) }
