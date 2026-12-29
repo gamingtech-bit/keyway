@@ -21,8 +21,8 @@ Early. Auth is fixed, the Keyway identity (name + icon) is in, the restyle is in
 | Theme | Alpha 6 — **Clean** native default (follows Light/Dark, neutral cards, system red); **Keyway Red** kept as a switch in Settings → Theme Manager, accent colour now recolours the Keyway home too |
 | Sideloaded Apps home | Active / Inactive columns, swipeable pages, glowing cards in Keyway Red / neutral cards in Clean, glass expand; App IDs page; iPad layout |
 | Sources | Alpha 6 — News and Browse removed from Keyway; Sources kept (sidebar tab on iPad, Sources-only sheet on iPhone/compact) |
-| `lara-f2` 3-app-limit bypass | Alpha 4+ — ANE F2 exploit runs in-process inside Keyway, escapes sandbox, clears Apple's per-app free-profile flag; Alpha 6 adds per-app result rows and full `ds_fini` teardown + background cancellation |
-| GitHub Releases | Alpha 6 out — [v0.7.0-alpha.6](https://github.com/gamingtech-bit/keyway/releases/tag/v0.7.0-alpha.6) |
+| `lara-f2` 3-app-limit bypass | Alpha 4+ — ANE F2 exploit runs in-process inside Keyway, escapes sandbox, clears Apple's per-app free-profile flag; Alpha 6 adds per-app result rows and full `ds_fini` teardown + background cancellation; Alpha 7 adds the launchd-credential root pass so `removexattr` succeeds (fixes EPERM) and real app names in results |
+| GitHub Releases | Alpha 7 out — [v0.7.0-alpha.7](https://github.com/gamingtech-bit/keyway/releases/tag/v0.7.0-alpha.7) |
 
 ## What was broken, and what this fixes
 
@@ -34,7 +34,7 @@ Apple refuses about half of all newly provisioned anisette identities (worse sin
 
 ## Install
 
-Grab a build from [Releases](https://github.com/gamingtech-bit/keyway/releases) (Alpha 6: `v0.7.0-alpha.6`) and sign it with [iLoader](https://iloader.app/) 2.4.8+ using your own Apple ID. Builds are fake-signed; iLoader re-signs them on install.
+Grab a build from [Releases](https://github.com/gamingtech-bit/keyway/releases) (Alpha 7: `v0.7.0-alpha.7`) and sign it with [iLoader](https://iloader.app/) 2.4.8+ using your own Apple ID. Builds are fake-signed; iLoader re-signs them on install.
 
 - **Standalone:** `Keyway-*.ipa`
 - **Inside LiveContainer:** `LiveContainer+Keyway-*.ipa` — LiveContainer 3.8.18 with Keyway embedded as its SideStore. Install the combined IPA; open SideStore from inside LiveContainer.
