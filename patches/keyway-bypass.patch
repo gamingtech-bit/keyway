@@ -116,6 +116,247 @@ index ccb7133..0087d8e 100644
          {
              // Refresh AltStore last since it causes app to quit.
              
+diff --git a/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json b/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
+index 854f05b..1999023 100644
+--- a/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
++++ b/AltStore/Core/Resources/Colors.xcassets/Primary.colorset/Contents.json
+@@ -6,9 +6,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.169",
+-          "green": "0.169",
+-          "red": "1.000"
++          "red": "1.000",
++          "green": "0.231",
++          "blue": "0.188"
+         }
+       }
+     }
+diff --git a/AltStore/Info.plist b/AltStore/Info.plist
+index b0fbb3a..5feda1d 100644
+--- a/AltStore/Info.plist
++++ b/AltStore/Info.plist
+@@ -2,8 +2,6 @@
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
+-	<key>UIUserInterfaceStyle</key>
+-	<string>Dark</string>
+ 	<key>ALTAnisetteURL</key>
+ 	<string>https://ani.sidestore.io</string>
+ 	<key>CFBundleDevelopmentRegion</key>
+diff --git a/AltStore/Resources/Assets.xcassets/Colors/Background.colorset/Contents.json b/AltStore/Resources/Assets.xcassets/Colors/Background.colorset/Contents.json
+index f1b2ab9..78dde87 100644
+--- a/AltStore/Resources/Assets.xcassets/Colors/Background.colorset/Contents.json
++++ b/AltStore/Resources/Assets.xcassets/Colors/Background.colorset/Contents.json
+@@ -6,9 +6,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.000",
+-          "green": "0.000",
+-          "red": "0.000"
++          "red": "1.000",
++          "green": "1.000",
++          "blue": "1.000"
+         }
+       }
+     },
+@@ -24,9 +24,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.000",
++          "red": "0.000",
+           "green": "0.000",
+-          "red": "0.000"
++          "blue": "0.000"
+         }
+       }
+     }
+diff --git a/AltStore/Resources/Assets.xcassets/Colors/BlurTint.colorset/Contents.json b/AltStore/Resources/Assets.xcassets/Colors/BlurTint.colorset/Contents.json
+index 44ff465..b1f04f0 100644
+--- a/AltStore/Resources/Assets.xcassets/Colors/BlurTint.colorset/Contents.json
++++ b/AltStore/Resources/Assets.xcassets/Colors/BlurTint.colorset/Contents.json
+@@ -5,10 +5,10 @@
+       "color": {
+         "color-space": "srgb",
+         "components": {
+-          "alpha": "0.350",
+-          "blue": "0.000",
+-          "green": "0.000",
+-          "red": "0.000"
++          "alpha": "0.300",
++          "red": "1.000",
++          "green": "1.000",
++          "blue": "1.000"
+         }
+       }
+     },
+@@ -23,10 +23,10 @@
+       "color": {
+         "color-space": "srgb",
+         "components": {
+-          "alpha": "0.350",
+-          "blue": "0.000",
++          "alpha": "0.300",
++          "red": "0.000",
+           "green": "0.000",
+-          "red": "0.000"
++          "blue": "0.000"
+         }
+       }
+     }
+diff --git a/AltStore/Resources/Assets.xcassets/Colors/DarkButtonBackground.colorset/Contents.json b/AltStore/Resources/Assets.xcassets/Colors/DarkButtonBackground.colorset/Contents.json
+index 93feaa7..48e1c8a 100644
+--- a/AltStore/Resources/Assets.xcassets/Colors/DarkButtonBackground.colorset/Contents.json
++++ b/AltStore/Resources/Assets.xcassets/Colors/DarkButtonBackground.colorset/Contents.json
+@@ -6,9 +6,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.118",
+-          "green": "0.110",
+-          "red": "0.110"
++          "red": "0.898",
++          "green": "0.898",
++          "blue": "0.918"
+         }
+       }
+     },
+@@ -24,9 +24,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.118",
+-          "green": "0.110",
+-          "red": "0.110"
++          "red": "0.173",
++          "green": "0.173",
++          "blue": "0.180"
+         }
+       }
+     }
+diff --git a/AltStore/Resources/Assets.xcassets/Colors/GradientBottom.colorset/Contents.json b/AltStore/Resources/Assets.xcassets/Colors/GradientBottom.colorset/Contents.json
+index b80becd..3fe9905 100644
+--- a/AltStore/Resources/Assets.xcassets/Colors/GradientBottom.colorset/Contents.json
++++ b/AltStore/Resources/Assets.xcassets/Colors/GradientBottom.colorset/Contents.json
+@@ -6,9 +6,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.004",
+-          "green": "0.004",
+-          "red": "0.031"
++          "red": "0.949",
++          "green": "0.949",
++          "blue": "0.969"
+         }
+       }
+     },
+@@ -24,9 +24,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.004",
+-          "green": "0.004",
+-          "red": "0.031"
++          "red": "0.000",
++          "green": "0.000",
++          "blue": "0.000"
+         }
+       }
+     }
+diff --git a/AltStore/Resources/Assets.xcassets/Colors/GradientTop.colorset/Contents.json b/AltStore/Resources/Assets.xcassets/Colors/GradientTop.colorset/Contents.json
+index b626707..ebade5a 100644
+--- a/AltStore/Resources/Assets.xcassets/Colors/GradientTop.colorset/Contents.json
++++ b/AltStore/Resources/Assets.xcassets/Colors/GradientTop.colorset/Contents.json
+@@ -6,9 +6,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.031",
+-          "green": "0.031",
+-          "red": "0.180"
++          "red": "1.000",
++          "green": "1.000",
++          "blue": "1.000"
+         }
+       }
+     },
+@@ -24,9 +24,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.031",
+-          "green": "0.031",
+-          "red": "0.180"
++          "red": "0.110",
++          "green": "0.110",
++          "blue": "0.118"
+         }
+       }
+     }
+diff --git a/AltStore/Resources/Assets.xcassets/Colors/SettingsBackground.colorset/Contents.json b/AltStore/Resources/Assets.xcassets/Colors/SettingsBackground.colorset/Contents.json
+index f1b2ab9..3fe9905 100644
+--- a/AltStore/Resources/Assets.xcassets/Colors/SettingsBackground.colorset/Contents.json
++++ b/AltStore/Resources/Assets.xcassets/Colors/SettingsBackground.colorset/Contents.json
+@@ -6,9 +6,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.000",
+-          "green": "0.000",
+-          "red": "0.000"
++          "red": "0.949",
++          "green": "0.949",
++          "blue": "0.969"
+         }
+       }
+     },
+@@ -24,9 +24,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.000",
++          "red": "0.000",
+           "green": "0.000",
+-          "red": "0.000"
++          "blue": "0.000"
+         }
+       }
+     }
+diff --git a/AltStore/Resources/Assets.xcassets/Colors/SettingsHighlighted.colorset/Contents.json b/AltStore/Resources/Assets.xcassets/Colors/SettingsHighlighted.colorset/Contents.json
+index 85144c2..ebade5a 100644
+--- a/AltStore/Resources/Assets.xcassets/Colors/SettingsHighlighted.colorset/Contents.json
++++ b/AltStore/Resources/Assets.xcassets/Colors/SettingsHighlighted.colorset/Contents.json
+@@ -6,9 +6,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.169",
+-          "green": "0.169",
+-          "red": "1.000"
++          "red": "1.000",
++          "green": "1.000",
++          "blue": "1.000"
+         }
+       }
+     },
+@@ -24,9 +24,9 @@
+         "color-space": "srgb",
+         "components": {
+           "alpha": "1.000",
+-          "blue": "0.169",
+-          "green": "0.169",
+-          "red": "1.000"
++          "red": "0.110",
++          "green": "0.110",
++          "blue": "0.118"
+         }
+       }
+     }
 diff --git a/Makefile b/Makefile
 index 70d71ab..33555f9 100755
 --- a/Makefile
@@ -176,6 +417,91 @@ index e0e2399..8d55705 100644
          }
  
          let effectiveBundleId = self.context.targetBundleIdentifier
+diff --git a/SideStore/Core/Theme/ThemeManager.swift b/SideStore/Core/Theme/ThemeManager.swift
+index 44e99c3..b0d48f3 100644
+--- a/SideStore/Core/Theme/ThemeManager.swift
++++ b/SideStore/Core/Theme/ThemeManager.swift
+@@ -19,15 +19,38 @@ public struct ThemePreset: Identifiable, Equatable {
+     }
+     
+     public static let presets: [ThemePreset] = [
+-        ThemePreset(id: "keywayRed", name: "Keyway Red", hex: "#FF2B2B")
++        ThemePreset(id: "systemRed", name: "System Red", hex: "#FF3B30"),
++        ThemePreset(id: "keywayRed", name: "Keyway Red", hex: "#FF2B2B"),
++        ThemePreset(id: "oceanBlue", name: "Ocean Blue", hex: "#0A84FF"),
++        ThemePreset(id: "graphite", name: "Graphite", hex: "#8E8E93")
+     ]
+ }
+ 
+ public final class ThemeManager: ObservableObject {
+     public static let shared = ThemeManager()
+     public static let themeDidChangeNotification = Notification.Name("SideStoreThemeDidChangeNotification")
++    public static let styleDidChangeNotification = Notification.Name("KeywayThemeStyleDidChangeNotification")
+ 
+     private static let userDefaultsKey = "keywayThemeHex"
++    private static let styleKey = "keywayThemeStyle"
++
++    public static func defaultPrimaryColor(for style: KeywayThemeStyle) -> UIColor {
++        if style == .keywayRed {
++            return UIColor(hex: "#FF2B2B") ?? .defaultAltPrimary
++        }
++        return UIColor(hex: "#FF3B30") ?? .defaultAltPrimary
++    }
++
++    /// Clean (native, follows system appearance) or Keyway Red (OLED black + red glow, forced dark).
++    @Published public var style: KeywayThemeStyle {
++        didSet {
++            UserDefaults.standard.set(style.rawValue, forKey: Self.styleKey)
++            guard oldValue != style else { return }
++            self.primaryColor = Self.defaultPrimaryColor(for: style)
++            NotificationCenter.default.post(name: Self.styleDidChangeNotification, object: nil)
++            self.applyWindowStyle()
++        }
++    }
+ 
+     @Published public var primaryColor: UIColor {
+         didSet {
+@@ -42,18 +65,38 @@ public final class ThemeManager: ObservableObject {
+     }
+ 
+     private init() {
++        let savedStyle = UserDefaults.standard.string(forKey: Self.styleKey)
++            .flatMap(KeywayThemeStyle.init(rawValue:)) ?? .clean
++        self.style = savedStyle
+         if let hex = UserDefaults.standard.string(forKey: Self.userDefaultsKey),
+            let color = UIColor(hex: hex) {
+             self.primaryColor = color
+         } else {
+-            self.primaryColor = UIColor(hex: "#FF2B2B") ?? .defaultAltPrimary
++            self.primaryColor = Self.defaultPrimaryColor(for: savedStyle)
+         }
+     }
+ 
+     public func resetToDefault() {
+-        self.primaryColor = UIColor(hex: "#FF2B2B") ?? .defaultAltPrimary
++        self.primaryColor = Self.defaultPrimaryColor(for: self.style)
+         UserDefaults.standard.removeObject(forKey: Self.userDefaultsKey)
+     }
++
++    /// Keyway Red forces dark on every window; Clean leaves the system appearance alone.
++    public func applyWindowStyle() {
++        #if os(iOS)
++        let override: UIUserInterfaceStyle = (self.style == .keywayRed) ? .dark : .unspecified
++        let color = self.primaryColor
++        DispatchQueue.main.async {
++            for scene in UIApplication.shared.connectedScenes {
++                guard let windowScene = scene as? UIWindowScene else { continue }
++                for window in windowScene.windows {
++                    window.overrideUserInterfaceStyle = override
++                    window.tintColor = color
++                }
++            }
++        }
++        #endif
++    }
+ }
+ 
+ public extension UIColor {
 diff --git a/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h b/SideStore/Vendor/Lara/KeywayLara-Bridging-Header.h
 new file mode 100644
 index 0000000..f8b4194
@@ -84522,16 +84848,20 @@ index 0000000..3fefec0
 +}
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..4bd89c3
+index 0000000..9d2caa3
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,347 @@
+@@ -0,0 +1,433 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
 +//
 +//  In-process 3-app-limit bypass: signed offsets profile -> ANE F2 kernel exploit (lara-f2) ->
 +//  sandbox escape -> APFS owner/mode + remove Apple's per-app free-profile flag.
++//
++//  The kernel/ANE state is torn down (ds_fini) as soon as patching finishes, and a backgrounding
++//  Keyway cancels + tears down too, so a suspended or killed app never leaves a live socket
++//  carrier / ANE session behind.
 +//
 +//  Exploit engine: Ping-2o/lara-f2 (GPL-3.0 / AGPL-3.0 components; notices under VendorLicenses/lara-f2).
 +//
@@ -84542,6 +84872,7 @@ index 0000000..4bd89c3
 +import Combine
 +import CryptoKit
 +import Darwin
++import UIKit
 +
 +struct KeywayAppPatchResult: Identifiable, Equatable, Sendable
 +{
@@ -84570,6 +84901,7 @@ index 0000000..4bd89c3
 +private enum KeywayBypassError: Error
 +{
 +    case message(String)
++    case cancelled
 +}
 +
 +@MainActor
@@ -84583,6 +84915,7 @@ index 0000000..4bd89c3
 +        case sandbox
 +        case patching(current: Int, total: Int)
 +        case done(patched: Int, failed: Int)
++        case cancelled
 +        case failed(String)
 +    }
 +
@@ -84590,9 +84923,34 @@ index 0000000..4bd89c3
 +    @Published private(set) var isRunning = false
 +    @Published private(set) var results: [KeywayAppPatchResult] = []
 +
-+    // The kernel R/W state lives in this process until it exits, so a second run only
-+    // re-patches apps instead of re-running ds_run()/sbx_escape().
-+    private var sandboxEscaped = false
++    private var cancelRequested = false
++    private var exploitActive = false
++    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
++    private var observers: [NSObjectProtocol] = []
++
++    init()
++    {
++        let center = NotificationCenter.default
++        let names: [Notification.Name] = [
++            UIApplication.willResignActiveNotification,
++            UIApplication.didEnterBackgroundNotification,
++            UIApplication.willTerminateNotification,
++        ]
++        for name in names
++        {
++            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
++                Task { @MainActor [weak self] in
++                    self?.handleAppSuspending()
++                }
++            }
++            self.observers.append(token)
++        }
++    }
++
++    deinit
++    {
++        self.observers.forEach { NotificationCenter.default.removeObserver($0) }
++    }
 +
 +    var statusText: String
 +    {
@@ -84613,6 +84971,8 @@ index 0000000..4bd89c3
 +                return patched == 1 ? "Bypassed 1 app" : "Bypassed \(patched) apps"
 +            }
 +            return "Bypassed \(patched), \(failed) failed"
++        case .cancelled:
++            return "Cancelled"
 +        case .failed(let reason):
 +            return reason
 +        }
@@ -84632,10 +84992,12 @@ index 0000000..4bd89c3
 +                return "Disable App Limit was switched on for you. One app could not be patched — see the per-app details below."
 +            }
 +            return "No app was patched. See the per-app details below."
++        case .cancelled:
++            return "Keyway went to the background before the bypass finished and the exploit state was torn down. Run it again and keep Keyway open until it completes."
 +        case .failed:
 +            return "Nothing was changed. Supported range is iOS 27.0–27.2.1; check the network and try again."
 +        default:
-+            return "Keep Keyway open until this finishes."
++            return "Keep Keyway open until this finishes — the exploit is torn down automatically when done."
 +        }
 +    }
 +
@@ -84644,45 +85006,50 @@ index 0000000..4bd89c3
 +        guard !self.isRunning else { return }
 +        self.isRunning = true
 +        self.results = []
++        self.cancelRequested = false
 +        self.phase = .profile
 +
 +        Task { @MainActor [weak self] in
 +            guard let self else { return }
++            var didStartExploit = false
 +            do
 +            {
-+                let exploitLive = ds_is_ready()
-+                if !exploitLive
-+                {
-+                    try await self.prepareProfile()
-+                    self.phase = .exploit
++                if self.cancelRequested { throw KeywayBypassError.cancelled }
++                try await self.prepareProfile()
++                if self.cancelRequested { throw KeywayBypassError.cancelled }
++                self.phase = .exploit
 +
-+                    let exploitResult: (Int32, Bool) = await Self.runOnGlobalQueue {
-+                        let code = ds_run()
-+                        let ready = ds_is_ready()
-+                        return (code, ready)
-+                    }
-+                    guard exploitResult.0 == 0, exploitResult.1 else {
-+                        throw KeywayBypassError.message("exploit failed (code \(exploitResult.0))")
-+                    }
++                didStartExploit = true
++                self.exploitActive = true
++                let exploitResult: (Int32, Bool) = await Self.runOnGlobalQueue {
++                    let code = ds_run()
++                    let ready = ds_is_ready()
++                    return (code, ready)
 +                }
++                guard exploitResult.0 == 0, exploitResult.1 else {
++                    throw KeywayBypassError.message("exploit failed (code \(exploitResult.0))")
++                }
++                if self.cancelRequested { throw KeywayBypassError.cancelled }
 +
-+                if !self.sandboxEscaped
-+                {
-+                    self.phase = .sandbox
-+                    let escapeResult: Int32 = await Self.runOnGlobalQueue {
-+                        sbx_escape(ds_get_our_proc())
-+                    }
-+                    guard escapeResult == 0 else {
-+                        throw KeywayBypassError.message("sandbox escape failed (code \(escapeResult))")
-+                    }
-+                    self.sandboxEscaped = true
++                self.phase = .sandbox
++                let escapeResult: Int32 = await Self.runOnGlobalQueue {
++                    sbx_escape(ds_get_our_proc())
 +                }
++                guard escapeResult == 0 else {
++                    throw KeywayBypassError.message("sandbox escape failed (code \(escapeResult))")
++                }
++                if self.cancelRequested { throw KeywayBypassError.cancelled }
 +
 +                let appResults = try await Self.patchInstalledApps { [weak self] current, total in
 +                    await MainActor.run {
 +                        self?.phase = .patching(current: current, total: total)
 +                    }
 +                }
++
++                // Drop kernel R/W, ANE models and the socket carrier before going idle.
++                await Self.teardownExploit()
++                self.exploitActive = false
++                self.endTeardownGracePeriod()
 +
 +                self.results = appResults
 +                let patched = appResults.filter(\.patched).count
@@ -84692,14 +85059,52 @@ index 0000000..4bd89c3
 +            }
 +            catch
 +            {
++                if didStartExploit {
++                    await Self.teardownExploit()
++                    self.exploitActive = false
++                }
++                self.endTeardownGracePeriod()
 +                self.isRunning = false
-+                if let bypassError = error as? KeywayBypassError, case .message(let reason) = bypassError {
-+                    self.phase = .failed(reason)
++                if let bypassError = error as? KeywayBypassError {
++                    switch bypassError
++                    {
++                    case .message(let reason):
++                        self.phase = .failed(reason)
++                    case .cancelled:
++                        self.phase = .cancelled
++                    }
 +                } else {
 +                    self.phase = .failed(error.localizedDescription)
 +                }
 +            }
 +        }
++    }
++
++    // MARK: - Lifecycle safety
++
++    private func handleAppSuspending()
++    {
++        guard self.isRunning || self.exploitActive else { return }
++        self.cancelRequested = true
++        ds_request_cancel()
++        self.beginTeardownGracePeriod()
++    }
++
++    private func beginTeardownGracePeriod()
++    {
++        guard self.backgroundTask == .invalid else { return }
++        self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "KeywayBypassTeardown") { [weak self] in
++            Task { @MainActor [weak self] in
++                self?.endTeardownGracePeriod()
++            }
++        }
++    }
++
++    private func endTeardownGracePeriod()
++    {
++        guard self.backgroundTask != .invalid else { return }
++        UIApplication.shared.endBackgroundTask(self.backgroundTask)
++        self.backgroundTask = .invalid
 +    }
 +
 +    // Exploit code runs on a plain GCD queue, matching the lara-f2 launch path.
@@ -84709,6 +85114,13 @@ index 0000000..4bd89c3
 +            DispatchQueue.global(qos: .userInitiated).async {
 +                continuation.resume(returning: work())
 +            }
++        }
++    }
++
++    nonisolated private static func teardownExploit() async
++    {
++        await Self.runOnGlobalQueue {
++            ds_fini()
 +        }
 +    }
 +
@@ -84873,6 +85285,459 @@ index 0000000..4bd89c3
 +}
 +
 +#endif
+diff --git a/SideStore/Views/Keyway/KeywayCreditsView.swift b/SideStore/Views/Keyway/KeywayCreditsView.swift
+index 4ec0ff0..e65fa07 100644
+--- a/SideStore/Views/Keyway/KeywayCreditsView.swift
++++ b/SideStore/Views/Keyway/KeywayCreditsView.swift
+@@ -13,13 +13,16 @@ struct KeywayCreditsView: View
+ {
+     let onOpenLicenses: () -> Void
+ 
+-    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
++    @ObservedObject private var themeManager = ThemeManager.shared
++
++    private var keywayRed: Color { KeywayPalette.accent }
++    private var isRed: Bool { themeManager.style == .keywayRed }
+ 
+     var body: some View
+     {
+         ZStack
+         {
+-            Color.black.ignoresSafeArea()
++            KeywayPalette.background.ignoresSafeArea()
+ 
+             ScrollView(showsIndicators: false)
+             {
+@@ -27,7 +30,7 @@ struct KeywayCreditsView: View
+                 {
+                     Text("Keyway is a fork of SideStore, which is itself a fork of AltStore. None of this exists without their work.")
+                         .font(.system(size: 13, weight: .medium))
+-                        .foregroundColor(Color.white.opacity(0.6))
++                        .foregroundColor(KeywayPalette.secondaryText)
+                         .fixedSize(horizontal: false, vertical: true)
+                         .padding(.horizontal, 4)
+ 
+@@ -70,11 +73,11 @@ struct KeywayCreditsView: View
+                                 .foregroundColor(keywayRed)
+                             Text("Software Licenses")
+                                 .font(.system(size: 15, weight: .semibold))
+-                                .foregroundColor(.white)
++                                .foregroundColor(KeywayPalette.primaryText)
+                             Spacer(minLength: 0)
+                             Image(systemName: "chevron.right")
+                                 .font(.system(size: 12, weight: .bold))
+-                                .foregroundColor(Color.white.opacity(0.35))
++                                .foregroundColor(KeywayPalette.tertiaryText)
+                         }
+                         .padding(.horizontal, 16)
+                         .frame(height: 52)
+@@ -84,10 +87,12 @@ struct KeywayCreditsView: View
+ 
+                     Text("Keyway is licensed under AGPL-3.0, the same license SideStore and LiveContainer ship under.")
+                         .font(.system(size: 11, weight: .medium))
+-                        .foregroundColor(Color.white.opacity(0.38))
++                        .foregroundColor(KeywayPalette.tertiaryText)
+                         .fixedSize(horizontal: false, vertical: true)
+                         .padding(.horizontal, 4)
+                 }
++                .frame(maxWidth: 760)
++                .frame(maxWidth: .infinity)
+                 .padding(.horizontal, 16)
+                 .padding(.top, 10)
+                 .padding(.bottom, 28)
+@@ -97,7 +102,7 @@ struct KeywayCreditsView: View
+         #if !os(tvOS)
+         .navigationBarTitleDisplayMode(.inline)
+         #endif
+-        .preferredColorScheme(.dark)
++        .preferredColorScheme(isRed ? ColorScheme.dark : nil)
+     }
+ 
+     private func creditCard(header: String, title: String, rows: [(name: String, role: String)]) -> some View
+@@ -112,7 +117,7 @@ struct KeywayCreditsView: View
+                     .foregroundColor(keywayRed)
+                 Text(title)
+                     .font(.system(size: 15, weight: .bold))
+-                    .foregroundColor(.white)
++                    .foregroundColor(KeywayPalette.primaryText)
+                     .fixedSize(horizontal: false, vertical: true)
+             }
+ 
+@@ -126,10 +131,10 @@ struct KeywayCreditsView: View
+                         {
+                             Text(row.name)
+                                 .font(.system(size: 14, weight: .semibold))
+-                                .foregroundColor(.white)
++                                .foregroundColor(KeywayPalette.primaryText)
+                             Text(row.role)
+                                 .font(.system(size: 12, weight: .medium))
+-                                .foregroundColor(Color.white.opacity(0.5))
++                                .foregroundColor(KeywayPalette.secondaryText)
+                                 .fixedSize(horizontal: false, vertical: true)
+                         }
+                         Spacer(minLength: 0)
+@@ -137,14 +142,14 @@ struct KeywayCreditsView: View
+                     .padding(.horizontal, 12)
+                     .padding(.vertical, 9)
+                     .frame(maxWidth: .infinity, alignment: .leading)
+-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black))
+-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(keywayRed.opacity(0.28), lineWidth: 1))
++                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(KeywayPalette.card))
++                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(KeywayPalette.cardStroke, lineWidth: 0.8))
+                 }
+             }
+         }
+         .padding(16)
+         .frame(maxWidth: .infinity, alignment: .leading)
+-        .keywayGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), tint: keywayRed.opacity(0.12))
++        .keywayGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), tint: isRed ? keywayRed.opacity(0.12) : nil)
+     }
+ }
+ 
+diff --git a/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift b/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
+index 9a5fd28..00bdfa0 100644
+--- a/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
++++ b/SideStore/Views/Keyway/KeywayFeedsHeaderView.swift
+@@ -2,25 +2,23 @@
+ //  KeywayFeedsHeaderView.swift
+ //  Keyway
+ //
+-//  Liquid Glass header for the Browse / News sheet.
++//  Header for the Sources sheet: close, title, add source.
+ //
+ 
+ #if !os(tvOS)
+ 
+ import SwiftUI
++import Combine
+ 
+ @MainActor
+ struct KeywayFeedsHeaderView: View
+ {
+-    let selectedIndex: Int          // 0 = Browse, 1 = News, -1 = Sources
+     let onClose: () -> Void
+-    let onSelectBrowse: () -> Void
+-    let onSelectNews: () -> Void
+-    let onSources: () -> Void
+-    let showsAddSource: Bool
+     let onAddSource: () -> Void
+ 
+-    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
++    @ObservedObject private var themeManager = ThemeManager.shared
++
++    private var keywayRed: Color { KeywayPalette.accent }
+ 
+     var body: some View
+     {
+@@ -30,64 +28,33 @@ struct KeywayFeedsHeaderView: View
+             {
+                 Image(systemName: "chevron.down")
+                     .font(.system(size: 15, weight: .bold))
+-                    .foregroundColor(.white)
++                    .foregroundColor(KeywayPalette.primaryText)
+                     .frame(width: 44, height: 44)
+                     .keywayGlass(in: Circle(), interactive: true)
+             }
+             .buttonStyle(.plain)
+             .accessibilityLabel("Close")
+ 
+-            HStack(spacing: 2)
+-            {
+-                segment("Browse", active: selectedIndex == 0, action: onSelectBrowse)
+-                segment("News", active: selectedIndex == 1, action: onSelectNews)
+-            }
+-            .padding(4)
+-            .keywayGlass(in: Capsule())
+-            .frame(maxWidth: .infinity)
++            Text("Sources")
++                .font(.system(size: 22, weight: .bold))
++                .foregroundColor(KeywayPalette.primaryText)
++                .padding(.leading, 4)
+ 
+-            if showsAddSource
+-            {
+-                SwiftUI.Button(action: onAddSource)
+-                {
+-                    Image(systemName: "plus")
+-                        .font(.system(size: 16, weight: .bold))
+-                        .foregroundColor(.white)
+-                        .frame(width: 44, height: 44)
+-                        .keywayGlass(in: Circle(), tint: keywayRed.opacity(0.45), interactive: true)
+-                }
+-                .buttonStyle(.plain)
+-                .accessibilityLabel("Add Source")
+-            }
++            Spacer(minLength: 0)
+ 
+-            SwiftUI.Button(action: onSources)
++            SwiftUI.Button(action: onAddSource)
+             {
+-                Image(systemName: "square.stack.3d.up.fill")
+-                    .font(.system(size: 15, weight: .semibold))
++                Image(systemName: "plus")
++                    .font(.system(size: 16, weight: .bold))
+                     .foregroundColor(.white)
+                     .frame(width: 44, height: 44)
+-                    .keywayGlass(in: Circle(), tint: selectedIndex == -1 ? keywayRed.opacity(0.5) : nil, interactive: true)
++                    .keywayGlass(in: Circle(), tint: keywayRed.opacity(0.45), interactive: true)
+             }
+             .buttonStyle(.plain)
+-            .accessibilityLabel("Sources")
++            .accessibilityLabel("Add Source")
+         }
+         .padding(.horizontal, 16)
+     }
+-
+-    private func segment(_ title: String, active: Bool, action: @escaping () -> Void) -> some View
+-    {
+-        SwiftUI.Button(action: action)
+-        {
+-            Text(title)
+-                .font(.system(size: 14, weight: active ? .bold : .semibold))
+-                .foregroundColor(.white)
+-                .frame(maxWidth: .infinity)
+-                .frame(height: 36)
+-                .background(Capsule().fill(active ? keywayRed.opacity(0.42) : Color.clear))
+-                .overlay(Capsule().stroke(active ? keywayRed.opacity(0.85) : Color.clear, lineWidth: 1))
+-        }
+-        .buttonStyle(.plain)
+-    }
+ }
+ 
+ #endif
+diff --git a/SideStore/Views/Keyway/KeywayFeedsViewController.swift b/SideStore/Views/Keyway/KeywayFeedsViewController.swift
+index 775dc58..94ae474 100644
+--- a/SideStore/Views/Keyway/KeywayFeedsViewController.swift
++++ b/SideStore/Views/Keyway/KeywayFeedsViewController.swift
+@@ -2,7 +2,7 @@
+ //  KeywayFeedsViewController.swift
+ //  Keyway
+ //
+-//  Slide-up sheet that hosts Browse, News and Sources behind a Liquid Glass header.
++//  Slide-up sheet that hosts the Sources list behind the Keyway header.
+ //
+ 
+ #if !os(tvOS)
+@@ -12,28 +12,16 @@ import SwiftUI
+ 
+ final class KeywayFeedsViewController: UIViewController, UINavigationControllerDelegate
+ {
+-    private enum Segment: Int
+-    {
+-        case browse = 0
+-        case news = 1
+-        case sources = 2
+-    }
+-
+-    private let browseNav: UINavigationController
+-    private let newsNav: UINavigationController
+     private let sourcesNav: UINavigationController
+-    private var currentNav: UINavigationController?
+-    private var segment: Segment = .browse
+ 
+     private let container = UIView()
+     private var headerHost: UIHostingController<KeywayFeedsHeaderView>?
+     private var containerTopToHeader: NSLayoutConstraint!
+     private var containerTopToSafeArea: NSLayoutConstraint!
++    private var styleObserver: NSObjectProtocol?
+ 
+-    init(browseNav: UINavigationController, newsNav: UINavigationController, sourcesNav: UINavigationController)
++    init(sourcesNav: UINavigationController)
+     {
+-        self.browseNav = browseNav
+-        self.newsNav = newsNav
+         self.sourcesNav = sourcesNav
+         super.init(nibName: nil, bundle: nil)
+     }
+@@ -43,20 +31,22 @@ final class KeywayFeedsViewController: UIViewController, UINavigationControllerD
+         fatalError("init(coder:) has not been implemented")
+     }
+ 
++    deinit
++    {
++        if let observer = self.styleObserver {
++            NotificationCenter.default.removeObserver(observer)
++        }
++    }
++
+     override func viewDidLoad()
+     {
+         super.viewDidLoad()
+ 
+-        self.view.backgroundColor = .black
++        self.view.backgroundColor = KeywayPalette.uiBackground
+ 
+-        // Glass header (SwiftUI)
++        // Header (SwiftUI)
+         let header = KeywayFeedsHeaderView(
+-            selectedIndex: 0,
+             onClose: { [weak self] in self?.close() },
+-            onSelectBrowse: { [weak self] in self?.show(.browse) },
+-            onSelectNews: { [weak self] in self?.show(.news) },
+-            onSources: { [weak self] in self?.show(.sources) },
+-            showsAddSource: false,
+             onAddSource: { [weak self] in self?.addSource() }
+         )
+         let host = UIHostingController(rootView: header)
+@@ -75,7 +65,7 @@ final class KeywayFeedsViewController: UIViewController, UINavigationControllerD
+ 
+         // Content container
+         self.container.translatesAutoresizingMaskIntoConstraints = false
+-        self.container.backgroundColor = .black
++        self.container.backgroundColor = KeywayPalette.uiBackground
+         self.view.insertSubview(self.container, belowSubview: host.view)
+ 
+         self.containerTopToHeader = self.container.topAnchor.constraint(equalTo: host.view.bottomAnchor, constant: 2)
+@@ -87,24 +77,39 @@ final class KeywayFeedsViewController: UIViewController, UINavigationControllerD
+         ])
+         self.containerTopToHeader.isActive = true
+ 
+-        for nav in [self.browseNav, self.newsNav, self.sourcesNav] {
+-            nav.delegate = self
+-            nav.setNavigationBarHidden(true, animated: false)
+-            nav.navigationBar.tintColor = .altPrimary
+-        }
++        self.sourcesNav.delegate = self
++        self.sourcesNav.setNavigationBarHidden(true, animated: false)
++        self.sourcesNav.navigationBar.tintColor = .altPrimary
+ 
+-        self.show(.browse)
+-    }
+-
+-    override func viewWillAppear(_ animated: Bool)
+-    {
+-        super.viewWillAppear(animated)
+-        self.updateChrome()
+-    }
++        if self.sourcesNav.parent != nil {
++            self.sourcesNav.willMove(toParent: nil)
++            self.sourcesNav.view.removeFromSuperview()
++            self.sourcesNav.removeFromParent()
++        }
++        self.addChild(self.sourcesNav)
++        self.sourcesNav.view.translatesAutoresizingMaskIntoConstraints = false
++        self.container.addSubview(self.sourcesNav.view)
++        NSLayoutConstraint.activate([
++            self.sourcesNav.view.topAnchor.constraint(equalTo: self.container.topAnchor),
++            self.sourcesNav.view.bottomAnchor.constraint(equalTo: self.container.bottomAnchor),
++            self.sourcesNav.view.leadingAnchor.constraint(equalTo: self.container.leadingAnchor),
++            self.sourcesNav.view.trailingAnchor.constraint(equalTo: self.container.trailingAnchor),
++        ])
++        self.sourcesNav.didMove(toParent: self)
++
++        self.styleObserver = NotificationCenter.default.addObserver(
++            forName: ThemeManager.styleDidChangeNotification,
++            object: nil,
++            queue: .main
++        ) { [weak self] _ in
++            Task { @MainActor [weak self] in
++                guard let self else { return }
++                self.view.backgroundColor = KeywayPalette.uiBackground
++                self.container.backgroundColor = KeywayPalette.uiBackground
++                self.sourcesNav.navigationBar.tintColor = .altPrimary
++            }
++        }
+ 
+-    override func viewDidAppear(_ animated: Bool)
+-    {
+-        super.viewDidAppear(animated)
+         self.updateChrome()
+     }
+ 
+@@ -117,71 +122,6 @@ final class KeywayFeedsViewController: UIViewController, UINavigationControllerD
+         }
+     }
+ 
+-    private func nav(for segment: Segment) -> UINavigationController
+-    {
+-        switch segment {
+-        case .browse: return self.browseNav
+-        case .news: return self.newsNav
+-        case .sources: return self.sourcesNav
+-        }
+-    }
+-
+-    private func show(_ segment: Segment)
+-    {
+-        self.segment = segment
+-        let nav = self.nav(for: segment)
+-
+-        if let current = self.currentNav, current !== nav {
+-            current.willMove(toParent: nil)
+-            current.view.removeFromSuperview()
+-            current.removeFromParent()
+-        }
+-
+-        if nav.parent !== self {
+-            if nav.parent != nil {
+-                nav.willMove(toParent: nil)
+-                nav.view.removeFromSuperview()
+-                nav.removeFromParent()
+-            }
+-
+-            self.addChild(nav)
+-            nav.view.translatesAutoresizingMaskIntoConstraints = false
+-            self.container.addSubview(nav.view)
+-            NSLayoutConstraint.activate([
+-                nav.view.topAnchor.constraint(equalTo: self.container.topAnchor),
+-                nav.view.bottomAnchor.constraint(equalTo: self.container.bottomAnchor),
+-                nav.view.leadingAnchor.constraint(equalTo: self.container.leadingAnchor),
+-                nav.view.trailingAnchor.constraint(equalTo: self.container.trailingAnchor),
+-            ])
+-            nav.didMove(toParent: self)
+-        } else {
+-            self.container.bringSubviewToFront(nav.view)
+-        }
+-
+-        self.currentNav = nav
+-        self.updateHeader()
+-        self.updateChrome()
+-    }
+-
+-    private func updateHeader()
+-    {
+-        let selectedIndex: Int
+-        switch self.segment {
+-        case .browse: selectedIndex = 0
+-        case .news: selectedIndex = 1
+-        case .sources: selectedIndex = -1
+-        }
+-        self.headerHost?.rootView = KeywayFeedsHeaderView(
+-            selectedIndex: selectedIndex,
+-            onClose: { [weak self] in self?.close() },
+-            onSelectBrowse: { [weak self] in self?.show(.browse) },
+-            onSelectNews: { [weak self] in self?.show(.news) },
+-            onSources: { [weak self] in self?.show(.sources) },
+-            showsAddSource: self.segment == .sources,
+-            onAddSource: { [weak self] in self?.addSource() }
+-        )
+-    }
+-
+     private func addSource()
+     {
+         guard let sources = self.sourcesNav.viewControllers.first as? SourcesViewController else { return }
+@@ -190,18 +130,17 @@ final class KeywayFeedsViewController: UIViewController, UINavigationControllerD
+ 
+     private func updateChrome()
+     {
+-        guard let current = self.currentNav else { return }
+-        let atRoot = current.viewControllers.count <= 1
++        let atRoot = self.sourcesNav.viewControllers.count <= 1
+ 
+         self.headerHost?.view.isHidden = !atRoot
+         self.containerTopToHeader.isActive = atRoot
+         self.containerTopToSafeArea.isActive = !atRoot
+-        current.setNavigationBarHidden(atRoot, animated: false)
++        self.sourcesNav.setNavigationBarHidden(atRoot, animated: false)
+     }
+ 
+     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool)
+     {
+-        guard navigationController === self.currentNav else { return }
++        guard navigationController === self.sourcesNav else { return }
+         let atRoot = (viewController === navigationController.viewControllers.first)
+ 
+         self.headerHost?.view.isHidden = !atRoot
 diff --git a/SideStore/Views/Keyway/KeywayHomeModel.swift b/SideStore/Views/Keyway/KeywayHomeModel.swift
 index 92f3632..28f6dc0 100644
 --- a/SideStore/Views/Keyway/KeywayHomeModel.swift
@@ -84919,10 +85784,218 @@ index 92f3632..28f6dc0 100644
  
      deinit
 diff --git a/SideStore/Views/Keyway/KeywayHomeView.swift b/SideStore/Views/Keyway/KeywayHomeView.swift
-index 1c51e2e..1e0c55a 100644
+index 1c51e2e..1ec8a60 100644
 --- a/SideStore/Views/Keyway/KeywayHomeView.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeView.swift
-@@ -253,14 +253,14 @@ struct KeywayHomeView: View
+@@ -24,11 +24,19 @@ func keywayMakeGlass(tint: Color?, interactive: Bool) -> Glass
+ 
+ extension View
+ {
+-    /// Liquid Glass on iOS 26, dark translucent capsule fallback below.
++    /// Clean: solid accent when tinted, neutral card when not. Keyway Red: Liquid Glass on iOS 26, dark capsule fallback below.
+     @ViewBuilder
+     func keywayGlass<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View
+     {
+-        if #available(iOS 26.0, *) {
++        if !KeywayPalette.isRed {
++            if tint != nil {
++                self.background(shape.fill(KeywayPalette.accent))
++            } else {
++                self
++                    .background(shape.fill(KeywayPalette.controlFill))
++                    .overlay(shape.stroke(Color(uiColor: .separator).opacity(0.35), lineWidth: 0.8))
++            }
++        } else if #available(iOS 26.0, *) {
+             self.glassEffect(keywayMakeGlass(tint: tint, interactive: interactive), in: shape)
+         } else {
+             self
+@@ -42,21 +50,28 @@ extension View
+ struct KeywayHomeView: View
+ {
+     @ObservedObject var model: KeywayHomeModel
++    @ObservedObject private var themeManager = ThemeManager.shared
++    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+     @Namespace private var cardNamespace
+ 
+-    private let keywayRed = Color(red: 1.0, green: 43.0 / 255.0, blue: 43.0 / 255.0)
++    private var keywayRed: Color { KeywayPalette.accent }
++    private var isRed: Bool { themeManager.style == .keywayRed }
++
++    /// Regular horizontal size class: iPad full screen (and iPad multitasking when wide enough).
++    private var isPad: Bool { horizontalSizeClass == .regular }
+ 
+     var body: some View
+     {
+         ZStack
+         {
+-            Color.black.ignoresSafeArea()
++            KeywayPalette.background.ignoresSafeArea()
+ 
+             VStack(spacing: 0)
+             {
+                 topBar
+-                    .padding(.horizontal, 18)
+-                    .padding(.top, 8)
++                    .frame(maxWidth: isPad ? 1080 : .infinity)
++                    .padding(.horizontal, isPad ? 28 : 18)
++                    .padding(.top, isPad ? 14 : 8)
+ 
+                 TabView(selection: $model.selectedPage)
+                 {
+@@ -72,8 +87,9 @@ struct KeywayHomeView: View
+                 .tabViewStyle(.page(indexDisplayMode: .never))
+ 
+                 bottomBar
+-                    .padding(.horizontal, 16)
+-                    .padding(.bottom, 8)
++                    .frame(maxWidth: isPad ? 1080 : .infinity)
++                    .padding(.horizontal, isPad ? 24 : 16)
++                    .padding(.bottom, isPad ? 14 : 8)
+             }
+             .onChange(of: model.selectedPage) { page in
+                 if page == 1 {
+@@ -86,7 +102,7 @@ struct KeywayHomeView: View
+                 expandedOverlay(expanded)
+             }
+         }
+-        .preferredColorScheme(.dark)
++        .preferredColorScheme(isRed ? ColorScheme.dark : nil)
+     }
+ 
+     private var expandedItem: KeywayHomeModel.AppItem?
+@@ -102,16 +118,16 @@ struct KeywayHomeView: View
+         VStack(spacing: 0)
+         {
+             titleRow
+-                .padding(.horizontal, 18)
+-                .padding(.top, 14)
++                .padding(.horizontal, isPad ? 28 : 18)
++                .padding(.top, isPad ? 18 : 14)
+ 
+             refreshRow
+-                .padding(.top, 14)
++                .padding(.top, isPad ? 16 : 14)
+ 
+             if let progress = model.installProgress
+             {
+                 installProgressBar(progress)
+-                    .padding(.horizontal, 16)
++                    .padding(.horizontal, isPad ? 28 : 16)
+                     .padding(.top, 12)
+                     .transition(.opacity.combined(with: .move(edge: .top)))
+             }
+@@ -119,11 +135,13 @@ struct KeywayHomeView: View
+             ScrollView(showsIndicators: false)
+             {
+                 columns
+-                    .padding(.horizontal, 16)
+-                    .padding(.top, 18)
++                    .padding(.horizontal, isPad ? 24 : 16)
++                    .padding(.top, isPad ? 22 : 18)
+                     .padding(.bottom, 24)
+             }
+         }
++        .frame(maxWidth: isPad ? 1080 : .infinity)
++        .frame(maxWidth: .infinity)
+     }
+ 
+     private var appIDsPage: some View
+@@ -133,8 +151,8 @@ struct KeywayHomeView: View
+             HStack(alignment: .center, spacing: 10)
+             {
+                 Text("App IDs")
+-                    .font(.system(size: 33, weight: .heavy))
+-                    .foregroundColor(.white)
++                    .font(.system(size: isPad ? (isRed ? 38 : 34) : (isRed ? 33 : 30), weight: isRed ? .heavy : .bold))
++                    .foregroundColor(KeywayPalette.primaryText)
+                     .lineLimit(1)
+                     .minimumScaleFactor(0.7)
+ 
+@@ -161,16 +179,16 @@ struct KeywayHomeView: View
+                         .overlay(Capsule().stroke(keywayRed.opacity(0.5), lineWidth: 1))
+                 }
+             }
+-            .padding(.horizontal, 18)
+-            .padding(.top, 14)
++            .padding(.horizontal, isPad ? 24 : 18)
++            .padding(.top, isPad ? 18 : 14)
+ 
+             Text(model.appIDLimit != nil
+                  ? "Free accounts can hold 10 App IDs at a time. They expire after a week; Keyway renews them for active apps."
+                  : "Paid accounts have unlimited App IDs that never expire.")
+-                .font(.system(size: 12, weight: .medium))
+-                .foregroundColor(Color.white.opacity(0.45))
++                .font(.system(size: isPad ? 13 : 12, weight: .medium))
++                .foregroundColor(KeywayPalette.tertiaryText)
+                 .fixedSize(horizontal: false, vertical: true)
+-                .padding(.horizontal, 18)
++                .padding(.horizontal, isPad ? 24 : 18)
+                 .padding(.top, 6)
+ 
+             ScrollView(showsIndicators: false)
+@@ -187,7 +205,7 @@ struct KeywayHomeView: View
+                     {
+                         Text("No App IDs yet.\nThey show up here once Keyway registers apps with Apple.")
+                             .font(.system(size: 13, weight: .medium))
+-                            .foregroundColor(Color.white.opacity(0.4))
++                            .foregroundColor(KeywayPalette.tertiaryText)
+                             .multilineTextAlignment(.center)
+                             .frame(maxWidth: .infinity)
+                             .padding(.top, 50)
+@@ -202,11 +220,11 @@ struct KeywayHomeView: View
+                                 {
+                                     Text(appID.name)
+                                         .font(.system(size: 15, weight: .semibold))
+-                                        .foregroundColor(.white)
++                                        .foregroundColor(KeywayPalette.primaryText)
+                                         .lineLimit(1)
+                                     Text(appID.bundleIdentifier)
+                                         .font(.system(size: 11, weight: .regular))
+-                                        .foregroundColor(Color.white.opacity(0.45))
++                                        .foregroundColor(KeywayPalette.tertiaryText)
+                                         .lineLimit(1)
+                                         .truncationMode(.middle)
+                                 }
+@@ -221,16 +239,18 @@ struct KeywayHomeView: View
+                             }
+                             .padding(.horizontal, 14)
+                             .padding(.vertical, 12)
+-                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black))
+-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(keywayRed.opacity(0.35), lineWidth: 1))
++                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(KeywayPalette.card))
++                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(KeywayPalette.cardStroke, lineWidth: 0.8))
+                         }
+                     }
+                 }
+-                .padding(.horizontal, 16)
++                .padding(.horizontal, isPad ? 24 : 16)
+                 .padding(.top, 16)
+                 .padding(.bottom, 24)
+             }
+         }
++        .frame(maxWidth: isPad ? 900 : .infinity)
++        .frame(maxWidth: .infinity)
+     }
+ 
+     private var bypassPage: some View
+@@ -238,12 +258,12 @@ struct KeywayHomeView: View
+         VStack(alignment: .leading, spacing: 0)
+         {
+             Text("Bypass 3 App Limit")
+-                .font(.system(size: 33, weight: .heavy))
+-                .foregroundColor(.white)
++                .font(.system(size: isPad ? (isRed ? 38 : 34) : (isRed ? 33 : 30), weight: isRed ? .heavy : .bold))
++                .foregroundColor(KeywayPalette.primaryText)
+                 .lineLimit(1)
+                 .minimumScaleFactor(0.65)
+-                .padding(.horizontal, 18)
+-                .padding(.top, 14)
++                .padding(.horizontal, isPad ? 24 : 18)
++                .padding(.top, isPad ? 18 : 14)
+ 
+             ScrollView(showsIndicators: false)
+             {
+@@ -253,36 +273,89 @@ struct KeywayHomeView: View
                      {
                          HStack(spacing: 12)
                          {
@@ -84937,16 +86010,19 @@ index 1c51e2e..1e0c55a 100644
 -                                Text("lara-f2 bypass")
 +                                Text("Built-in lara-f2 bypass")
                                      .font(.system(size: 18, weight: .bold))
-                                     .foregroundColor(.white)
+-                                    .foregroundColor(.white)
++                                    .foregroundColor(KeywayPalette.primaryText)
                                  Text("ANE F2 kernel R/W · iOS 27.0 – 27.2.1")
-@@ -269,20 +269,73 @@ struct KeywayHomeView: View
+                                     .font(.system(size: 12, weight: .medium))
+-                                    .foregroundColor(Color.white.opacity(0.5))
++                                    .foregroundColor(KeywayPalette.secondaryText)
                              }
                          }
  
 -                        VStack(alignment: .leading, spacing: 10)
 +                        Text(model.bypassManager.detailText)
 +                            .font(.system(size: 13, weight: .medium))
-+                            .foregroundColor(Color.white.opacity(0.65))
++                            .foregroundColor(KeywayPalette.secondaryText)
 +                            .fixedSize(horizontal: false, vertical: true)
 +
 +                        if model.bypassManager.isRunning || model.bypassManager.phase != .idle
@@ -84985,10 +86061,10 @@ index 1c51e2e..1e0c55a 100644
 +                                        {
 +                                            Text(item.name)
 +                                                .font(.system(size: 12, weight: .semibold))
-+                                                .foregroundColor(.white)
++                                                .foregroundColor(KeywayPalette.primaryText)
 +                                            Text(item.detail)
 +                                                .font(.system(size: 11, weight: .medium))
-+                                                .foregroundColor(Color.white.opacity(0.55))
++                                                .foregroundColor(KeywayPalette.secondaryText)
 +                                                .fixedSize(horizontal: false, vertical: true)
 +                                        }
 +                                    }
@@ -84996,8 +86072,8 @@ index 1c51e2e..1e0c55a 100644
 +                            }
 +                            .padding(12)
 +                            .frame(maxWidth: .infinity, alignment: .leading)
-+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black))
-+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(keywayRed.opacity(0.3), lineWidth: 1))
++                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(KeywayPalette.card))
++                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(KeywayPalette.cardStroke, lineWidth: 0.8))
 +                        }
 +
 +                        SwiftUI.Button(action: { model.bypassManager.run() })
@@ -85021,7 +86097,7 @@ index 1c51e2e..1e0c55a 100644
                              }
                              .foregroundColor(.white)
                              .frame(maxWidth: .infinity)
-@@ -290,6 +343,7 @@ struct KeywayHomeView: View
+@@ -290,10 +363,11 @@ struct KeywayHomeView: View
                              .keywayGlass(in: Capsule(), tint: keywayRed.opacity(0.55), interactive: true)
                          }
                          .buttonStyle(.plain)
@@ -85029,28 +86105,58 @@ index 1c51e2e..1e0c55a 100644
                      }
                      .padding(18)
                      .frame(maxWidth: .infinity, alignment: .leading)
-@@ -317,7 +371,7 @@ struct KeywayHomeView: View
+-                    .keywayGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous), tint: keywayRed.opacity(0.14))
++                    .keywayGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous), tint: isRed ? keywayRed.opacity(0.14) : nil)
+ 
+                     VStack(alignment: .leading, spacing: 10)
+                     {
+@@ -303,10 +377,10 @@ struct KeywayHomeView: View
+                             {
+                                 Text("Disable App Limit")
+                                     .font(.system(size: 16, weight: .bold))
+-                                    .foregroundColor(.white)
++                                    .foregroundColor(KeywayPalette.primaryText)
+                                 Text(model.appLimitDisabled ? "Keyway ignores the 3-app cap on this device." : "Keyway still enforces the 3-app cap.")
+                                     .font(.system(size: 12, weight: .medium))
+-                                    .foregroundColor(Color.white.opacity(0.5))
++                                    .foregroundColor(KeywayPalette.secondaryText)
+                             }
+                             Spacer(minLength: 0)
+                             Toggle("", isOn: Binding(
+@@ -317,43 +391,29 @@ struct KeywayHomeView: View
                              .tint(keywayRed)
                          }
  
 -                        Text("Only switch this on after lara-f2 has cleared Apple's per-app free-profile flag. Keyway stops counting active apps; lara-f2 is what actually frees the limit.")
 +                        Text("Switched on automatically after a successful bypass. You can also flip it by hand once the exploit has cleared Apple's per-app free-profile flag.")
                              .font(.system(size: 12, weight: .medium))
-                             .foregroundColor(Color.white.opacity(0.45))
+-                            .foregroundColor(Color.white.opacity(0.45))
++                            .foregroundColor(KeywayPalette.tertiaryText)
                              .fixedSize(horizontal: false, vertical: true)
-@@ -327,7 +381,7 @@ struct KeywayHomeView: View
-                     .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black))
-                     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(keywayRed.opacity(0.45), lineWidth: 1))
+                     }
+                     .padding(18)
+                     .frame(maxWidth: .infinity, alignment: .leading)
+-                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black))
+-                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(keywayRed.opacity(0.45), lineWidth: 1))
++                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(KeywayPalette.card))
++                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(KeywayPalette.cardStroke, lineWidth: 0.8))
  
 -                    Text("Repeat step 3 in lara-f2 for every new app you sideload — Apple's flag is applied per app.")
 +                    Text("The engine runs in-process and patches every sideloaded app bundle on this device. Repeat the run after installing a new app — Apple's flag is applied per app.")
                          .font(.system(size: 12, weight: .medium))
-                         .foregroundColor(Color.white.opacity(0.4))
+-                        .foregroundColor(Color.white.opacity(0.4))
++                        .foregroundColor(KeywayPalette.tertiaryText)
                          .fixedSize(horizontal: false, vertical: true)
-@@ -340,22 +394,6 @@ struct KeywayHomeView: View
+                         .padding(.horizontal, 4)
+                 }
+-                .padding(.horizontal, 18)
++                .padding(.horizontal, isPad ? 24 : 18)
+                 .padding(.top, 18)
+                 .padding(.bottom, 24)
+             }
          }
-     }
- 
+-    }
+-
 -    private func bypassStep(_ number: Int, _ text: String) -> some View
 -    {
 -        HStack(alignment: .top, spacing: 10)
@@ -85065,15 +86171,396 @@ index 1c51e2e..1e0c55a 100644
 -                .foregroundColor(Color.white.opacity(0.75))
 -                .fixedSize(horizontal: false, vertical: true)
 -        }
--    }
--
++        .frame(maxWidth: isPad ? 780 : .infinity)
++        .frame(maxWidth: .infinity)
+     }
+ 
      private func selectPage(_ page: Int)
+@@ -413,7 +473,7 @@ struct KeywayHomeView: View
+                 {
+                     Image(systemName: "gearshape.fill")
+                         .font(.system(size: 17, weight: .semibold))
+-                        .foregroundColor(.white)
++                        .foregroundColor(KeywayPalette.primaryText)
+                         .frame(width: 44, height: 44)
+                         .keywayGlass(in: Circle(), interactive: true)
+                 }
+@@ -433,7 +493,7 @@ struct KeywayHomeView: View
+             {
+                 Text(label)
+                     .font(.system(size: 13, weight: .semibold))
+-                    .foregroundColor(.white)
++                    .foregroundColor(KeywayPalette.primaryText)
+                     .lineLimit(1)
+                     .truncationMode(.middle)
+                 Spacer(minLength: 0)
+@@ -447,7 +507,7 @@ struct KeywayHomeView: View
+                 ZStack(alignment: .leading)
+                 {
+                     Capsule()
+-                        .fill(Color.white.opacity(0.12))
++                        .fill(isRed ? Color.white.opacity(0.12) : Color(uiColor: .tertiarySystemFill))
+                     Capsule()
+                         .fill(
+                             LinearGradient(
+@@ -457,15 +517,15 @@ struct KeywayHomeView: View
+                             )
+                         )
+                         .frame(width: max(10, geo.size.width * CGFloat(clamped)))
+-                        .shadow(color: keywayRed.opacity(0.95), radius: 8, x: 0, y: 0)
+-                        .shadow(color: keywayRed.opacity(0.55), radius: 16, x: 0, y: 0)
++                        .shadow(color: isRed ? keywayRed.opacity(0.95) : Color.clear, radius: 8, x: 0, y: 0)
++                        .shadow(color: isRed ? keywayRed.opacity(0.55) : Color.clear, radius: 16, x: 0, y: 0)
+                 }
+             }
+             .frame(height: 10)
+         }
+         .padding(.horizontal, 14)
+         .padding(.vertical, 12)
+-        .keywayGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), tint: keywayRed.opacity(0.18))
++        .keywayGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), tint: isRed ? keywayRed.opacity(0.18) : nil)
+         .animation(.easeInOut(duration: 0.2), value: clamped)
+     }
+ 
+@@ -474,8 +534,8 @@ struct KeywayHomeView: View
+         HStack(alignment: .center, spacing: 10)
+         {
+             Text("Sideloaded Apps")
+-                .font(.system(size: 33, weight: .heavy))
+-                .foregroundColor(.white)
++                .font(.system(size: isPad ? (isRed ? 38 : 34) : (isRed ? 33 : 30), weight: isRed ? .heavy : .bold))
++                .foregroundColor(KeywayPalette.primaryText)
+                 .lineLimit(1)
+                 .minimumScaleFactor(0.7)
+ 
+@@ -517,23 +577,25 @@ struct KeywayHomeView: View
+ 
+     private var columns: some View
      {
-         withAnimation(.spring(response: 0.35, dampingFraction: 0.9))
+-        HStack(alignment: .top, spacing: 10)
++        HStack(alignment: .top, spacing: isPad ? 18 : 10)
+         {
+             column(title: "Active", items: model.active, emptyText: "No active apps\nTap + ADD to sideload one")
+                 .frame(maxWidth: .infinity, alignment: .topLeading)
+ 
+-            RoundedRectangle(cornerRadius: 2, style: .continuous)
++            RoundedRectangle(cornerRadius: isRed ? 2 : 0.5, style: .continuous)
+                 .fill(
+                     LinearGradient(
+-                        colors: [keywayRed.opacity(0.08), keywayRed.opacity(0.95), keywayRed.opacity(0.08)],
++                        colors: isRed
++                            ? [keywayRed.opacity(0.08), keywayRed.opacity(0.95), keywayRed.opacity(0.08)]
++                            : [Color(uiColor: .separator).opacity(0.0), Color(uiColor: .separator), Color(uiColor: .separator).opacity(0.0)],
+                         startPoint: .top,
+                         endPoint: .bottom
+                     )
+                 )
+-                .frame(width: 2)
++                .frame(width: isRed ? 2 : 1)
+                 .frame(maxHeight: .infinity)
+-                .shadow(color: keywayRed.opacity(0.85), radius: 8, x: 0, y: 0)
+-                .shadow(color: keywayRed.opacity(0.45), radius: 18, x: 0, y: 0)
++                .shadow(color: isRed ? keywayRed.opacity(0.85) : Color.clear, radius: 8, x: 0, y: 0)
++                .shadow(color: isRed ? keywayRed.opacity(0.45) : Color.clear, radius: 18, x: 0, y: 0)
+ 
+             column(title: "Inactive", items: model.inactive, emptyText: "Nothing inactive\nDeactivated apps keep their files here")
+                 .frame(maxWidth: .infinity, alignment: .topLeading)
+@@ -543,13 +605,13 @@ struct KeywayHomeView: View
+ 
+     private func column(title: String, items: [KeywayHomeModel.AppItem], emptyText: String) -> some View
+     {
+-        VStack(alignment: .leading, spacing: 10)
++        VStack(alignment: .leading, spacing: isPad ? 12 : 10)
+         {
+             HStack(spacing: 6)
+             {
+                 Text(title)
+-                    .font(.system(size: 20, weight: .bold))
+-                    .foregroundColor(.white)
++                    .font(.system(size: isPad ? 23 : 20, weight: isRed ? .bold : .semibold))
++                    .foregroundColor(KeywayPalette.primaryText)
+                 Text("\(items.count)")
+                     .font(.system(size: 12, weight: .bold))
+                     .foregroundColor(keywayRed)
+@@ -563,12 +625,12 @@ struct KeywayHomeView: View
+             {
+                 Text(emptyText)
+                     .font(.system(size: 12, weight: .medium))
+-                    .foregroundColor(Color.white.opacity(0.35))
++                    .foregroundColor(KeywayPalette.tertiaryText)
+                     .multilineTextAlignment(.leading)
+                     .fixedSize(horizontal: false, vertical: true)
+                     .padding(14)
+                     .frame(maxWidth: .infinity, alignment: .leading)
+-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
++                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(isRed ? Color.white.opacity(0.12) : Color(uiColor: .separator).opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+             }
+             else
+             {
+@@ -590,44 +652,81 @@ struct KeywayHomeView: View
+             }
+         })
+         {
+-            VStack(alignment: .leading, spacing: 9)
++            Group
+             {
+-                HStack(alignment: .top)
++                if isPad
+                 {
+-                    appIcon(item.icon, size: 46, radius: 12)
+-                    Spacer(minLength: 0)
+-                    if item.hasUpdate
++                    HStack(alignment: .center, spacing: 12)
+                     {
+-                        Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
++                        appIcon(item.icon, size: 52, radius: 13)
++
++                        VStack(alignment: .leading, spacing: 4)
++                        {
++                            Text(item.name)
++                                .font(.system(size: 17, weight: .semibold))
++                                .foregroundColor(KeywayPalette.primaryText)
++                                .lineLimit(2)
++                                .minimumScaleFactor(0.6)
++                                .multilineTextAlignment(.leading)
++                                .fixedSize(horizontal: false, vertical: true)
++
++                            Text(statusText(for: item))
++                                .font(.system(size: 13, weight: .semibold))
++                                .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : KeywayPalette.secondaryText)
++                                .lineLimit(1)
++                                .minimumScaleFactor(0.7)
++                        }
++
++                        Spacer(minLength: 0)
++
++                        if item.hasUpdate
++                        {
++                            Circle().fill(keywayRed).frame(width: 9, height: 9)
++                        }
+                     }
+                 }
++                else
++                {
++                    VStack(alignment: .leading, spacing: 9)
++                    {
++                        HStack(alignment: .top)
++                        {
++                            appIcon(item.icon, size: 46, radius: 12)
++                            Spacer(minLength: 0)
++                            if item.hasUpdate
++                            {
++                                Circle().fill(keywayRed).frame(width: 8, height: 8).padding(.top, 2)
++                            }
++                        }
+ 
+-                Text(item.name)
+-                    .font(.system(size: 15, weight: .semibold))
+-                    .foregroundColor(.white)
+-                    .lineLimit(2)
+-                    .minimumScaleFactor(0.55)
+-                    .multilineTextAlignment(.leading)
+-                    .fixedSize(horizontal: false, vertical: true)
++                        Text(item.name)
++                            .font(.system(size: 15, weight: .semibold))
++                            .foregroundColor(KeywayPalette.primaryText)
++                            .lineLimit(2)
++                            .minimumScaleFactor(0.55)
++                            .multilineTextAlignment(.leading)
++                            .fixedSize(horizontal: false, vertical: true)
+ 
+-                Text(statusText(for: item))
+-                    .font(.system(size: 12, weight: .semibold))
+-                    .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : Color.white.opacity(0.55))
+-                    .lineLimit(1)
+-                    .minimumScaleFactor(0.65)
++                        Text(statusText(for: item))
++                            .font(.system(size: 12, weight: .semibold))
++                            .foregroundColor(item.isActive ? keywayRed.opacity(0.95) : KeywayPalette.secondaryText)
++                            .lineLimit(1)
++                            .minimumScaleFactor(0.65)
++                    }
++                }
+             }
+-            .padding(12)
++            .padding(isPad ? 14 : 12)
+             .frame(maxWidth: .infinity, alignment: .leading)
+             .background(
+                 RoundedRectangle(cornerRadius: 22, style: .continuous)
+-                    .fill(Color.black)
++                    .fill(KeywayPalette.card)
+             )
+             .overlay(
+                 RoundedRectangle(cornerRadius: 22, style: .continuous)
+-                    .stroke(keywayRed.opacity(item.isActive ? 0.9 : 0.45), lineWidth: item.isActive ? 1.6 : 1.1)
++                    .stroke(isRed ? keywayRed.opacity(item.isActive ? 0.9 : 0.45) : (item.isActive ? KeywayPalette.activeCardStroke : KeywayPalette.cardStroke), lineWidth: isRed ? (item.isActive ? 1.6 : 1.1) : 0.8)
+             )
+-            .shadow(color: keywayRed.opacity(item.isActive ? 0.55 : 0.25), radius: item.isActive ? 9 : 6, x: 0, y: 0)
+-            .shadow(color: keywayRed.opacity(item.isActive ? 0.3 : 0.12), radius: item.isActive ? 18 : 12, x: 0, y: 0)
++            .shadow(color: isRed ? keywayRed.opacity(item.isActive ? 0.55 : 0.25) : Color.clear, radius: item.isActive ? 9 : 6, x: 0, y: 0)
++            .shadow(color: isRed ? keywayRed.opacity(item.isActive ? 0.3 : 0.12) : Color.clear, radius: item.isActive ? 18 : 12, x: 0, y: 0)
+         }
+         .buttonStyle(.plain)
+         .opacity(isExpanded ? 0.001 : 1)
+@@ -655,14 +754,14 @@ struct KeywayHomeView: View
+                 .aspectRatio(contentMode: .fill)
+                 .frame(width: size, height: size)
+                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 0.5))
++                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(isRed ? Color.white.opacity(0.1) : Color(uiColor: .separator).opacity(0.3), lineWidth: 0.5))
+         }
+         else
+         {
+             RoundedRectangle(cornerRadius: radius, style: .continuous)
+-                .fill(Color.white.opacity(0.08))
++                .fill(isRed ? Color.white.opacity(0.08) : Color(uiColor: .tertiarySystemFill))
+                 .frame(width: size, height: size)
+-                .overlay(Image(systemName: "app.fill").font(.system(size: size * 0.42)).foregroundColor(Color.white.opacity(0.35)))
++                .overlay(Image(systemName: "app.fill").font(.system(size: size * 0.42)).foregroundColor(KeywayPalette.tertiaryText))
+         }
+     }
+ 
+@@ -673,7 +772,7 @@ struct KeywayHomeView: View
+         ZStack
+         {
+             Rectangle()
+-                .fill(Color.black.opacity(0.55))
++                .fill(Color.black.opacity(isRed ? 0.55 : 0.25))
+                 .ignoresSafeArea()
+                 .contentShape(Rectangle())
+                 .onTapGesture { closeExpanded() }
+@@ -688,7 +787,7 @@ struct KeywayHomeView: View
+                     {
+                         Text(item.name)
+                             .font(.system(size: 22, weight: .heavy))
+-                            .foregroundColor(.white)
++                            .foregroundColor(KeywayPalette.primaryText)
+                             .lineLimit(2)
+                             .minimumScaleFactor(0.55)
+                             .multilineTextAlignment(.leading)
+@@ -699,7 +798,7 @@ struct KeywayHomeView: View
+ 
+                         Text(item.id)
+                             .font(.system(size: 11, weight: .regular))
+-                            .foregroundColor(Color.white.opacity(0.45))
++                            .foregroundColor(KeywayPalette.tertiaryText)
+                             .lineLimit(1)
+                             .truncationMode(.middle)
+                     }
+@@ -710,7 +809,7 @@ struct KeywayHomeView: View
+                     {
+                         Image(systemName: "xmark")
+                             .font(.system(size: 12, weight: .bold))
+-                            .foregroundColor(.white)
++                            .foregroundColor(KeywayPalette.primaryText)
+                             .frame(width: 34, height: 34)
+                             .keywayGlass(in: Circle(), interactive: true)
+                     }
+@@ -724,7 +823,7 @@ struct KeywayHomeView: View
+                 {
+                     Text("Expires \(expiration.formatted(date: .abbreviated, time: .shortened))")
+                         .font(.system(size: 12, weight: .medium))
+-                        .foregroundColor(Color.white.opacity(0.55))
++                        .foregroundColor(KeywayPalette.secondaryText)
+                 }
+ 
+                 if item.isActive
+@@ -747,7 +846,7 @@ struct KeywayHomeView: View
+                     {
+                         Text("Remove from device")
+                             .font(.system(size: 12, weight: .semibold))
+-                            .foregroundColor(Color.white.opacity(0.5))
++                            .foregroundColor(KeywayPalette.secondaryText)
+                             .frame(maxWidth: .infinity)
+                             .frame(height: 34)
+                     }
+@@ -768,15 +867,15 @@ struct KeywayHomeView: View
+                     }
+                 }
+             }
+-            .padding(20)
+-            .frame(maxWidth: 360)
++            .padding(isPad ? 24 : 20)
++            .frame(maxWidth: isPad ? 480 : 360)
+             .keywayGlass(
+                 in: RoundedRectangle(cornerRadius: 32, style: .continuous),
+-                tint: keywayRed.opacity(0.16)
++                tint: isRed ? keywayRed.opacity(0.16) : nil
+             )
+-            .shadow(color: keywayRed.opacity(0.22), radius: 30, x: 0, y: 10)
+-            .shadow(color: Color.black.opacity(0.55), radius: 22, x: 0, y: 10)
+-            .padding(.horizontal, 22)
++            .shadow(color: isRed ? keywayRed.opacity(0.22) : Color.clear, radius: 30, x: 0, y: 10)
++            .shadow(color: Color.black.opacity(isRed ? 0.55 : 0.18), radius: 22, x: 0, y: 10)
++            .padding(.horizontal, isPad ? 40 : 22)
+             .matchedGeometryEffect(id: "kcard-\(item.id)", in: cardNamespace)
+             .transition(.opacity)
+         }
+@@ -800,7 +899,7 @@ struct KeywayHomeView: View
+                 Image(systemName: systemImage).font(.system(size: 12, weight: .bold))
+                 Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+             }
+-            .foregroundColor(.white)
++            .foregroundColor(primary ? Color.white : KeywayPalette.primaryText)
+             .frame(maxWidth: .infinity)
+             .frame(height: 44)
+             .keywayGlass(in: Capsule(), tint: primary ? (tint ?? keywayRed).opacity(0.62) : nil, interactive: true)
+@@ -818,12 +917,12 @@ struct KeywayHomeView: View
+             {
+                 Image(systemName: "line.3.horizontal")
+                     .font(.system(size: 21, weight: .bold))
+-                    .foregroundColor(.white)
++                    .foregroundColor(KeywayPalette.primaryText)
+                     .frame(width: 56, height: 56)
+                     .keywayGlass(in: Circle(), interactive: true)
+             }
+             .buttonStyle(.plain)
+-            .accessibilityLabel("Browse and News")
++            .accessibilityLabel("Sources")
+ 
+             HStack(spacing: 6)
+             {
+@@ -843,22 +942,22 @@ struct KeywayHomeView: View
+         {
+             if selected
+             {
+-                // Selected: keeps the red outlined look (dark red fill + red ring).
++                // Keyway Red: maroon fill + red ring. Clean: soft accent tint + accent label.
+                 Text(title)
+                     .font(.system(size: fontSize, weight: weight))
+-                    .foregroundColor(.white)
++                    .foregroundColor(isRed ? Color.white : keywayRed)
+                     .lineLimit(1)
+                     .minimumScaleFactor(minScale)
+                     .padding(.horizontal, horizontalPadding)
+                     .frame(height: 56)
+-                    .background(Capsule().fill(keywayRed.opacity(0.32)))
+-                    .overlay(Capsule().stroke(keywayRed.opacity(0.85), lineWidth: 1))
++                    .background(Capsule().fill(keywayRed.opacity(isRed ? 0.32 : 0.14)))
++                    .overlay(Capsule().stroke(keywayRed.opacity(isRed ? 0.85 : 0.45), lineWidth: 1))
+             }
+             else
+             {
+                 Text(title)
+                     .font(.system(size: fontSize, weight: weight))
+-                    .foregroundColor(.white)
++                    .foregroundColor(KeywayPalette.primaryText)
+                     .lineLimit(1)
+                     .minimumScaleFactor(minScale)
+                     .padding(.horizontal, horizontalPadding)
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-index 736236d..f5d7f20 100644
+index 736236d..9f98d27 100644
 --- a/SideStore/Views/Keyway/KeywayHomeViewController.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
+@@ -25,7 +25,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+     {
+         super.viewDidLoad()
+ 
+-        self.view.backgroundColor = .black
++        self.view.backgroundColor = KeywayPalette.uiBackground
+         self.navigationItem.title = "Keyway"
+         self.navigationController?.navigationBar.tintColor = .altPrimary
+ 
 @@ -33,7 +33,6 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
          self.model.onSettings = { [weak self] in self?.openSettings() }
          self.model.onExitToLiveContainer = { KeywayLiveContainer.returnToLiveContainer() }
@@ -85148,7 +86635,48 @@ index 736236d..f5d7f20 100644
      // MARK: - Navigation
  
      private func openSettings()
-@@ -409,26 +430,6 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -379,24 +400,28 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+ 
+     private func openFeeds()
+     {
++        // iPad sidebar (iPadOS 18+ upstream TabBarController): jump straight to the Sources tab.
++        if #available(iOS 18.0, *),
++           self.traitCollection.horizontalSizeClass == .regular,
++           let tabBar = self.tabBarController as? TabBarController,
++           let sourcesTab = tabBar.tabs.first(where: { $0.identifier == "sources" }) {
++            tabBar.selectedTab = sourcesTab
++            return
++        }
++
+         if self.feedsController == nil {
+             guard let tab = self.tabBarController as? TabBarController,
+                   let navs = tab.viewControllers as? [UINavigationController],
+-                  navs.count >= 3 else { return }
+-
+-            let newsNav = navs[0]
+-            let sourcesNav = navs[1]
+-            let browseNav = navs[2]
++                  let sourcesNav = navs.first(where: { $0.viewControllers.first is SourcesViewController }) else { return }
+ 
+-            for nav in [newsNav, sourcesNav, browseNav] {
+-                if nav.parent != nil {
+-                    nav.willMove(toParent: nil)
+-                    nav.view.removeFromSuperview()
+-                    nav.removeFromParent()
+-                }
++            // Sources only: News and Browse are removed from Keyway.
++            if sourcesNav.parent != nil {
++                sourcesNav.willMove(toParent: nil)
++                sourcesNav.view.removeFromSuperview()
++                sourcesNav.removeFromParent()
+             }
+ 
+-            self.feedsController = KeywayFeedsViewController(browseNav: browseNav, newsNav: newsNav, sourcesNav: sourcesNav)
++            self.feedsController = KeywayFeedsViewController(sourcesNav: sourcesNav)
+         }
+ 
+         guard let feeds = self.feedsController else { return }
+@@ -409,26 +434,6 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
          }
          self.present(feeds, animated: true)
      }
@@ -85175,6 +86703,398 @@ index 736236d..f5d7f20 100644
  }
  
  #endif
+diff --git a/SideStore/Views/Keyway/KeywayIntegration.swift b/SideStore/Views/Keyway/KeywayIntegration.swift
+index bcae66b..4988c82 100644
+--- a/SideStore/Views/Keyway/KeywayIntegration.swift
++++ b/SideStore/Views/Keyway/KeywayIntegration.swift
+@@ -15,17 +15,37 @@ enum KeywayIntegration
+ {
+     static func install(in tabBarController: TabBarController)
+     {
+-        guard let navs = tabBarController.viewControllers as? [UINavigationController], navs.count >= 5 else { return }
++        guard let navs = tabBarController.viewControllers as? [UINavigationController], !navs.isEmpty else { return }
+ 
+-        let myAppsNav = navs[3]
+-        guard !(myAppsNav.viewControllers.first is KeywayHomeViewController) else { return }
++        let myAppsNav = navs.first { $0.viewControllers.first is MyAppsViewController } ?? (navs.count > 3 ? navs[3] : nil)
++        guard let myAppsNav, !(myAppsNav.viewControllers.first is KeywayHomeViewController) else {
++            ThemeManager.shared.applyWindowStyle()
++            return
++        }
++
++        // Keyway only surfaces Sources, My Apps and Settings. Seed the stock hidden-tabs preference
++        // that the iPad sidebar reads, so News and Browse don't appear (works on both the upstream
++        // sidebar TabBarController and LiveContainer's fork).
++        UserDefaults.standard.set(["news", "browse"], forKey: "SideStore.hiddenTabs")
+ 
+         let home = KeywayHomeViewController()
+         myAppsNav.setViewControllers([home], animated: false)
+ 
+-        tabBarController.selectedIndex = 3
+         tabBarController.tabBar.isHidden = true
+         tabBarController.tabBar.isUserInteractionEnabled = false
++
++        // Keyway opens on My Apps — by UITab identifier on the iPad sidebar, by index on the classic bar.
++        if let myAppsIndex = tabBarController.viewControllers?.firstIndex(of: myAppsNav) {
++            Task { @MainActor [weak tabBarController] in
++                guard let tabBarController else { return }
++                if #available(iOS 18.0, *), let tab = tabBarController.tabs.first(where: { $0.identifier == "myApps" }) {
++                    tabBarController.selectedTab = tab
++                } else {
++                    tabBarController.selectedIndex = myAppsIndex
++                }
++            }
++        }
++        ThemeManager.shared.applyWindowStyle()
+     }
+ }
+ 
+diff --git a/SideStore/Views/Keyway/KeywayTheme.swift b/SideStore/Views/Keyway/KeywayTheme.swift
+new file mode 100644
+index 0000000..cded9cd
+--- /dev/null
++++ b/SideStore/Views/Keyway/KeywayTheme.swift
+@@ -0,0 +1,129 @@
++//
++//  KeywayTheme.swift
++//  Keyway
++//
++//  Two looks, one switch:
++//  - Clean: native iOS appearance, follows Light/Dark, neutral cards, restrained red accent.
++//  - Keyway Red: OLED black + red glow + Liquid Glass controls, forced dark.
++//
++
++import SwiftUI
++import UIKit
++
++public enum KeywayThemeStyle: String, CaseIterable, Identifiable
++{
++    case clean
++    case keywayRed
++
++    public var id: String { rawValue }
++
++    public var title: String
++    {
++        switch self
++        {
++        case .clean: return "Clean"
++        case .keywayRed: return "Keyway Red"
++        }
++    }
++
++    public var subtitle: String
++    {
++        switch self
++        {
++        case .clean: return "Native iOS look that follows Light/Dark, with neutral cards and a red accent."
++        case .keywayRed: return "OLED black, glowing red cards and glass controls, always dark."
++        }
++    }
++
++    public var symbolName: String
++    {
++        switch self
++        {
++        case .clean: return "sun.max.fill"
++        case .keywayRed: return "moon.stars.fill"
++        }
++    }
++}
++
++#if !os(tvOS)
++
++enum KeywayPalette
++{
++    static var style: KeywayThemeStyle { ThemeManager.shared.style }
++    static var isRed: Bool { style == .keywayRed }
++
++    static var accent: Color
++    {
++        // Always follows ThemeManager.primaryColor, so changing the theme colour in Settings
++        // recolours the Keyway home cards, pills and buttons too (Keyway Red defaults to #FF2B2B).
++        Color(uiColor: ThemeManager.shared.primaryColor)
++    }
++
++    static var background: Color
++    {
++        isRed ? Color.black : Color(uiColor: .systemGroupedBackground)
++    }
++
++    static var card: Color
++    {
++        isRed ? Color.black : Color(uiColor: .secondarySystemGroupedBackground)
++    }
++
++    static var cardInset: Color
++    {
++        isRed ? Color.black : Color(uiColor: .tertiarySystemGroupedBackground)
++    }
++
++    static var controlFill: Color
++    {
++        isRed ? Color(red: 0.075, green: 0.075, blue: 0.085) : Color(uiColor: .secondarySystemGroupedBackground)
++    }
++
++    static var primaryText: Color
++    {
++        isRed ? Color.white : Color(uiColor: .label)
++    }
++
++    static var secondaryText: Color
++    {
++        isRed ? Color.white.opacity(0.62) : Color(uiColor: .secondaryLabel)
++    }
++
++    static var tertiaryText: Color
++    {
++        isRed ? Color.white.opacity(0.42) : Color(uiColor: .tertiaryLabel)
++    }
++
++    static var hairline: Color
++    {
++        isRed ? accent : Color(uiColor: .separator)
++    }
++
++    static var cardStroke: Color
++    {
++        isRed ? accent.opacity(0.55) : Color(uiColor: .separator).opacity(0.55)
++    }
++
++    static var activeCardStroke: Color
++    {
++        isRed ? accent.opacity(0.9) : Color(uiColor: .separator)
++    }
++
++    static var warning: Color
++    {
++        Color(uiColor: .systemOrange)
++    }
++
++    // UIKit counterparts
++    static var uiBackground: UIColor
++    {
++        isRed ? .black : .systemGroupedBackground
++    }
++
++    static var uiCard: UIColor
++    {
++        isRed ? .black : .secondarySystemGroupedBackground
++    }
++}
++
++#endif
+diff --git a/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift b/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift
+index fa3ff0a..a60e045 100644
+--- a/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift
++++ b/SideStore/Views/Settings/Advanced/UserCustomizations/ThemePickerView.swift
+@@ -7,10 +7,11 @@
+ //
+ 
+ import SwiftUI
++import Combine
+ 
+ private extension Color {
+-    static let settingsRowBackground = Color.white.opacity(0.15)
+-    static let settingsDivider = Color.white.opacity(0.15)
++    static let settingsRowBackground = Color(uiColor: .secondarySystemGroupedBackground)
++    static let settingsDivider = Color(uiColor: .separator)
+ }
+ 
+ struct ThemePickerView: View {
+@@ -20,6 +21,9 @@ struct ThemePickerView: View {
+     var body: some View {
+         ScrollView {
+             VStack(alignment: .leading, spacing: 24) {
++                // Section 0: APPEARANCE STYLE (Clean vs Keyway Red)
++                styleSection
++
+                 // Section 1: LIVE INTERFACE PREVIEW
+                 previewSection
+ 
+@@ -49,13 +53,70 @@ struct ThemePickerView: View {
+         .onAppear {
+             selectedColor = Color(uiColor: themeManager.primaryColor)
+         }
++        .onReceive(themeManager.$primaryColor) { color in
++            selectedColor = Color(uiColor: color)
++        }
++    }
++
++    private var styleSection: some View {
++        VStack(alignment: .leading, spacing: 8) {
++            Text("APPEARANCE STYLE")
++                .font(.system(size: 13, weight: .semibold))
++                .foregroundColor(.secondary)
++                .padding(.horizontal, 16)
++
++            VStack(spacing: 0) {
++                ForEach(Array(KeywayThemeStyle.allCases.enumerated()), id: \.element) { index, style in
++                    SwiftUI.Button(action: {
++                        themeManager.style = style
++                        selectedColor = Color(uiColor: themeManager.primaryColor)
++                    }) {
++                        HStack(alignment: .center, spacing: 12) {
++                            Image(systemName: style.symbolName)
++                                .font(.system(size: 16, weight: .semibold))
++                                .foregroundColor(Color(uiColor: themeManager.primaryColor))
++                                .frame(width: 28)
++                            VStack(alignment: .leading, spacing: 2) {
++                                Text(style.title)
++                                    .font(.system(size: 16, weight: .semibold))
++                                    .foregroundColor(.primary)
++                                Text(style.subtitle)
++                                    .font(.system(size: 12, weight: .regular))
++                                    .foregroundColor(.secondary)
++                                    .fixedSize(horizontal: false, vertical: true)
++                                    .multilineTextAlignment(.leading)
++                            }
++                            Spacer(minLength: 8)
++                            if themeManager.style == style {
++                                Image(systemName: "checkmark.circle.fill")
++                                    .font(.system(size: 18, weight: .semibold))
++                                    .foregroundColor(Color(uiColor: themeManager.primaryColor))
++                            }
++                        }
++                        .padding(.horizontal, 16)
++                        .padding(.vertical, 12)
++                        .contentShape(Rectangle())
++                    }
++                    .buttonStyle(.plain)
++
++                    if index < KeywayThemeStyle.allCases.count - 1 {
++                        Rectangle()
++                            .fill(Color.settingsDivider)
++                            .frame(height: 0.5)
++                            .padding(.horizontal, 16)
++                    }
++                }
++            }
++            .background(Color.settingsRowBackground)
++            .cornerRadius(14)
++        }
+     }
+ 
+     private var previewSection: some View {
+         VStack(alignment: .leading, spacing: 8) {
+             Text("LIVE INTERFACE PREVIEW")
+                 .font(.system(size: 13, weight: .semibold))
+-                .foregroundColor(Color.white.opacity(0.6))
++                .foregroundColor(.secondary)
+                 .padding(.horizontal, 16)
+             
+             VStack(spacing: 16) {
+@@ -63,17 +124,17 @@ struct ThemePickerView: View {
+                     VStack(alignment: .leading, spacing: 4) {
+                         Text("Keyway")
+                             .font(.system(size: 18, weight: .bold))
+-                            .foregroundColor(.white)
++                            .foregroundColor(.primary)
+                         Text("v0.7.0 · Installed")
+                             .font(.system(size: 13, weight: .medium))
+-                            .foregroundColor(Color.white.opacity(0.6))
++                            .foregroundColor(.secondary)
+                     }
+                     Spacer()
+                     
+                     // Mock Pill Button
+                     Text("7 DAYS")
+                         .font(.system(size: 13, weight: .bold))
+-                        .foregroundColor(.white)
++                        .foregroundColor(.primary)
+                         .padding(.horizontal, 16)
+                         .padding(.vertical, 8)
+                         .background(selectedColor)
+@@ -95,7 +156,7 @@ struct ThemePickerView: View {
+                 HStack {
+                     Text("Active Theme Accent")
+                         .font(.system(size: 13, weight: .medium))
+-                        .foregroundColor(Color.white.opacity(0.7))
++                        .foregroundColor(.secondary)
+                     Spacer()
+                     Circle()
+                         .fill(selectedColor)
+@@ -113,14 +174,14 @@ struct ThemePickerView: View {
+         VStack(alignment: .leading, spacing: 8) {
+             Text("COLOR SELECTION & WHEEL")
+                 .font(.system(size: 13, weight: .semibold))
+-                .foregroundColor(Color.white.opacity(0.6))
++                .foregroundColor(.secondary)
+                 .padding(.horizontal, 16)
+ 
+             VStack(spacing: 0) {
+                 HStack {
+                     Text("Full Spectrum Color Wheel")
+                         .font(.system(size: 17, weight: .bold))
+-                        .foregroundColor(.white)
++                        .foregroundColor(.primary)
+                     Spacer()
+                     ColorPicker("", selection: $selectedColor, supportsOpacity: false)
+                         .labelsHidden()
+@@ -142,7 +203,7 @@ struct ThemePickerView: View {
+         VStack(alignment: .leading, spacing: 8) {
+             Text("PRESET THEMES")
+                 .font(.system(size: 13, weight: .semibold))
+-                .foregroundColor(Color.white.opacity(0.6))
++                .foregroundColor(.secondary)
+                 .padding(.horizontal, 16)
+ 
+             VStack(spacing: 0) {
+@@ -170,19 +231,19 @@ struct ThemePickerView: View {
+                         .frame(width: 24, height: 24)
+                         .overlay(
+                             Circle()
+-                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
++                                .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
+                         )
+ 
+                     Text(preset.name)
+                         .font(.system(size: 16, weight: .semibold))
+-                        .foregroundColor(.white)
++                        .foregroundColor(.primary)
+                         .padding(.leading, 8)
+ 
+                     Spacer()
+ 
+                     Text(preset.hex)
+                         .font(.system(size: 14, design: .monospaced))
+-                        .foregroundColor(Color.white.opacity(0.6))
++                        .foregroundColor(.secondary)
+ 
+                     if isPresetSelected(preset) {
+                         Image(systemName: "checkmark")
+@@ -212,7 +273,7 @@ struct ThemePickerView: View {
+         return VStack(alignment: .leading, spacing: 8) {
+             Text("PRECISE COLOR METRICS")
+                 .font(.system(size: 13, weight: .semibold))
+-                .foregroundColor(Color.white.opacity(0.6))
++                .foregroundColor(.secondary)
+                 .padding(.horizontal, 16)
+ 
+             VStack(spacing: 0) {
+@@ -234,7 +295,7 @@ struct ThemePickerView: View {
+         }) {
+             HStack {
+                 Spacer()
+-                Text("Reset to SideStore Classic")
++                Text("Reset Accent to Default")
+                     .font(.system(size: 16, weight: .semibold))
+                     .foregroundColor(.red)
+                 Spacer()
+@@ -253,11 +314,11 @@ struct ThemePickerView: View {
+         HStack {
+             Text(label)
+                 .font(.system(size: 15, weight: .medium))
+-                .foregroundColor(Color.white.opacity(0.8))
++                .foregroundColor(.secondary)
+             Spacer()
+             Text(value)
+                 .font(.system(size: 15, weight: .semibold, design: .monospaced))
+-                .foregroundColor(.white)
++                .foregroundColor(.primary)
+         }
+         .padding(.horizontal, 16)
+         .padding(.vertical, 12)
 diff --git a/Vendor/Lara/lib/libgrabkernel2.dylib b/Vendor/Lara/lib/libgrabkernel2.dylib
 new file mode 100644
 index 0000000000000000000000000000000000000000..53474cfac552b2fdbbf7eb9968315f963d1a66cb
