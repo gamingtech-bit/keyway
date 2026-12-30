@@ -452,7 +452,7 @@ index 804a3af..d0c2ee7 100644
          case .activate:
              return UserDefaults.standard.isLegacyDeactivationSupported ? activateLegacy : activate
 diff --git a/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift b/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
-index e0e2399..9d59379 100644
+index e0e2399..8d55705 100644
 --- a/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
 +++ b/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
 @@ -27,7 +27,8 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
@@ -465,70 +465,6 @@ index e0e2399..9d59379 100644
          }
  
          let effectiveBundleId = self.context.targetBundleIdentifier
-@@ -50,7 +51,27 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
- 
-         let team = try await AuthManager.shared.getAuthenticatedTeam()
-         self.debugLog("[FetchProvisioningProfiles] Executing for app \(targetAppBundle.bundleIdentifier), targetBundleID: \(effectiveBundleId), team: \(team.identifier), useMainProfile: \(self.context.useMainProfile)")
--        
-+
-+        // Refreshing an existing app whose current provisioning profile is still valid for this
-+        // team and device does not need a portal round-trip (and must not try to register a new
-+        // App ID when the free account is already at the 10 App IDs/week limit).
-+        if self.context.installedApp != nil, !self.context.isStoreUpdate,
-+           let existingProfile = targetAppBundle.provisioningProfile,
-+           existingProfile.teamIdentifier == team.identifier,
-+           existingProfile.expirationDate > Date()
-+        {
-+            var profiles = [effectiveBundleId: existingProfile]
-+            if !self.context.useMainProfile, !appExtensions.isEmpty {
-+                for appExtension in appExtensions {
-+                    let updatedExtensionBundleId = appExtension.bundleIdentifier.replacingOccurrences(of: targetAppBundle.bundleIdentifier, with: effectiveBundleId)
-+                    profiles[updatedExtensionBundleId] = existingProfile
-+                }
-+            }
-+            self.setProgress(100)
-+            self.debugLog("[FetchProvisioningProfiles] Reusing existing valid profile for \(effectiveBundleId) (expires \(existingProfile.expirationDate))")
-+            return profiles
-+        }
-+
-         self.setProgress(10)
- 
-         self.debugLog("[FetchProvisioningProfiles] Preparing main provisioning profile for \(targetAppBundle.bundleIdentifier)...")
-@@ -115,28 +136,13 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
-                 return nil
-             }
-             
--            // Teams match if installedApp.team has same identifier as team (or team is nil)
--            // AND installedApp.resignedBundleIdentifier actually contains the team's identifier.
--            let teamsMatch = (installedApp.team?.identifier == team.identifier || installedApp.team == nil)
--                             && installedApp.resignedBundleIdentifier.contains(team.identifier)
--            
--            self.verboseLog("[FetchProvisioningProfiles] preferredBundleID check: app=\(targetAppBundle.bundleIdentifier), installedResignedID=\(installedApp.resignedBundleIdentifier), installedTeam=\(installedApp.team?.identifier ?? "nil"), targetTeam=\(team.identifier), teamsMatch=\(teamsMatch)")
--
--            // TODO: @mahee96: Try to keep the debug build and release build operations similar, refactor later with proper reasoning
--            //                 for now, restricted it to debug on simulator only
--            #if DEBUG && targetEnvironment(simulator)
--
--            let result = teamsMatch ? installedApp.resignedBundleIdentifier : nil
--            self.debugLog("[FetchProvisioningProfiles] preferredBundleID result (DEBUG simulator): \(result ?? "nil")")
-+            // Keep the installed app's existing signed bundle identifier. Requiring it to contain
-+            // the current team ID forced a brand-new App ID (max-10 error) for apps installed via
-+            // iLoader or with a previous team ID, even though the existing App ID still works.
-+            let existingResignedID = installedApp.resignedBundleIdentifier
-+            let result = existingResignedID.isEmpty ? nil : existingResignedID
-+            self.verboseLog("[FetchProvisioningProfiles] preferredBundleID check: app=\(targetAppBundle.bundleIdentifier), installedResignedID=\(existingResignedID), installedTeam=\(installedApp.team?.identifier ?? "nil"), targetTeam=\(team.identifier), using=\(result ?? "nil")")
-             return result
--
--            #else
--            
--            let result = teamsMatch ? installedApp.resignedBundleIdentifier : nil
--            self.debugLog("[FetchProvisioningProfiles] preferredBundleID result: \(result ?? "nil")")
--            return result
--            
--            #endif
-         }
-     }
-     
 diff --git a/SideStore/Core/Theme/ThemeManager.swift b/SideStore/Core/Theme/ThemeManager.swift
 index 44e99c3..ac95346 100644
 --- a/SideStore/Core/Theme/ThemeManager.swift
@@ -87111,7 +87047,7 @@ index 1c51e2e..fae3537 100644
                      .minimumScaleFactor(minScale)
                      .padding(.horizontal, horizontalPadding)
 diff --git a/SideStore/Views/Keyway/KeywayHomeViewController.swift b/SideStore/Views/Keyway/KeywayHomeViewController.swift
-index 736236d..e43caba 100644
+index 736236d..3e899b1 100644
 --- a/SideStore/Views/Keyway/KeywayHomeViewController.swift
 +++ b/SideStore/Views/Keyway/KeywayHomeViewController.swift
 @@ -25,7 +25,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
@@ -87131,9 +87067,18 @@ index 736236d..e43caba 100644
          self.model.onRefreshAll = { [weak self] in self?.refreshAll() }
          self.model.onRefreshApp = { [weak self] id in self?.refreshApp(id) }
          self.model.onActivate = { [weak self] id in self?.activateApp(id) }
-@@ -165,7 +164,15 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -164,8 +163,24 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+         guard !self.model.isRefreshing else { return }
  
          let apps = InstalledApp.fetchAppsForRefreshingAll(in: DatabaseManager.shared.viewContext)
++        if KeywayLiveContainer.isEmbedded {
++            for app in apps where app.bundleIdentifier == "com.kdt.livecontainer" && !app.useMainProfile {
++                // Refresh only the main profile: LC's extension App IDs are not registered, and
++                // using the main profile avoids registering new App IDs at the free 10/10 limit.
++                app.useMainProfile = true
++                try? app.managedObjectContext?.save()
++            }
++        }
          guard !apps.isEmpty else {
 -            ToastView(error: OperationError.noInstalledApps).show(in: self)
 +            let external = (self.model.active + self.model.inactive).filter { !$0.isManaged }.map(\.name)
@@ -87148,7 +87093,7 @@ index 736236d..e43caba 100644
              return
          }
  
-@@ -183,7 +190,13 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -183,7 +198,19 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
  
      private func refreshApp(_ id: String)
      {
@@ -87160,10 +87105,16 @@ index 736236d..e43caba 100644
 +                      opensLog: false).show(in: self)
 +            return
 +        }
++        if KeywayLiveContainer.isEmbedded, app.bundleIdentifier == "com.kdt.livecontainer", !app.useMainProfile {
++            // Reuse the existing LiveContainer main App ID instead of trying to register new
++            // App IDs for its four extensions (blocked when the free account is at 10/10).
++            app.useMainProfile = true
++            try? app.managedObjectContext?.save()
++        }
  
          self.model.markBusy(id, true)
          let group = AppManager.shared.refresh([app], presentingViewController: self)
-@@ -232,6 +245,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -232,6 +259,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
      private func activateApp(_ id: String)
      {
          guard let app = self.installedApp(for: id), !app.isActive else { return }
@@ -87171,7 +87122,7 @@ index 736236d..e43caba 100644
          self.model.markBusy(id, true)
          self.activate(app)
      }
-@@ -304,6 +318,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -304,6 +332,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
      private func deactivateApp(_ id: String)
      {
          guard let app = self.installedApp(for: id), app.isActive else { return }
@@ -87179,7 +87130,7 @@ index 736236d..e43caba 100644
  
          self.model.markBusy(id, true)
          AppManager.shared.deactivate(app, presentingViewController: self) { [weak self] result in
-@@ -325,6 +340,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -325,6 +354,7 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
      private func removeApp(_ id: String)
      {
          guard let app = self.installedApp(for: id) else { return }
@@ -87187,7 +87138,7 @@ index 736236d..e43caba 100644
          let isActive = app.isActive
          let name = app.name
  
-@@ -366,6 +382,22 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -366,6 +396,22 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
          self.present(alert, animated: true)
      }
  
@@ -87210,7 +87161,7 @@ index 736236d..e43caba 100644
      // MARK: - Navigation
  
      private func openSettings()
-@@ -379,24 +411,28 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -379,24 +425,28 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
  
      private func openFeeds()
      {
@@ -87227,12 +87178,12 @@ index 736236d..e43caba 100644
              guard let tab = self.tabBarController as? TabBarController,
                    let navs = tab.viewControllers as? [UINavigationController],
 -                  navs.count >= 3 else { return }
-+                  let sourcesNav = navs.first(where: { $0.viewControllers.first is SourcesViewController }) else { return }
- 
+-
 -            let newsNav = navs[0]
 -            let sourcesNav = navs[1]
 -            let browseNav = navs[2]
--
++                  let sourcesNav = navs.first(where: { $0.viewControllers.first is SourcesViewController }) else { return }
+ 
 -            for nav in [newsNav, sourcesNav, browseNav] {
 -                if nav.parent != nil {
 -                    nav.willMove(toParent: nil)
@@ -87251,7 +87202,7 @@ index 736236d..e43caba 100644
          }
  
          guard let feeds = self.feedsController else { return }
-@@ -409,26 +445,6 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
+@@ -409,26 +459,6 @@ final class KeywayHomeViewController: UIViewController, UIDocumentPickerDelegate
          }
          self.present(feeds, animated: true)
      }
