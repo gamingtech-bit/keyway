@@ -84972,10 +84972,10 @@ index 947370a..e9006e8 100644
          checkboxButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..444cc66
+index 0000000..0559636
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,528 @@
+@@ -0,0 +1,533 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -85403,11 +85403,16 @@ index 0000000..444cc66
 +            let originalGID = gid_t(pathStat.st_gid)
 +            let originalMode = mode_t(pathStat.st_mode)
 +            let originalFlags = UInt32(pathStat.st_flags)
++            // Read the real bsd_flags straight from the APFS fsnode; stat() can report 0 for
++            // protected bundles while the vnode still carries SF_RESTRICTED / immutable flags.
++            var kernelFlags: UInt32 = 0
++            let kernelFlagsOK = bundlePath.withCString { apfs_get_flags($0, &kernelFlags) } == 0
++            let effectiveFlags = kernelFlagsOK ? kernelFlags : originalFlags
 +            // UF_IMMUTABLE | UF_APPEND | SF_IMMUTABLE | SF_APPEND | SF_RESTRICTED block xattr
 +            // edits even for the file owner; chown alone still leaves removexattr at EPERM
 +            // (lara-f2 PR #169). Clear them for the patch pass and restore afterwards.
 +            let blockingFlagMask: UInt32 = 0x0000_0002 | 0x0000_0004 | 0x0002_0000 | 0x0004_0000 | 0x0008_0000
-+            let flagsToClear = originalFlags & blockingFlagMask
++            let flagsToClear = effectiveFlags & blockingFlagMask
 +
 +            errno = 0
 +            let ownResult = bundlePath.withCString { apfs_own($0, 501, 501) }
@@ -85420,7 +85425,7 @@ index 0000000..444cc66
 +            var flagsChanged = false
 +            var flagResult: Int32 = 0
 +            if ownResult == 0, modeResult == 0, flagsToClear != 0 {
-+                let newFlags = originalFlags & ~blockingFlagMask
++                let newFlags = effectiveFlags & ~blockingFlagMask
 +                flagResult = bundlePath.withCString { apfs_set_flags($0, newFlags) }
 +                flagsChanged = flagResult == 0
 +            }
@@ -85455,7 +85460,7 @@ index 0000000..444cc66
 +                if bundlePath.withCString({ apfs_own($0, originalUID, originalGID) }) != 0 { metadataRestored = false }
 +            }
 +            if bundlePath.withCString({ apfs_mod($0, originalMode) }) != 0 { metadataRestored = false }
-+            if flagsChanged, bundlePath.withCString({ apfs_set_flags($0, originalFlags) }) != 0 { metadataRestored = false }
++            if flagsChanged, bundlePath.withCString({ apfs_set_flags($0, effectiveFlags) }) != 0 { metadataRestored = false }
 +
 +            errno = 0
 +            let remaining = bundlePath.withCString { getxattr($0, key, nil, 0, 0, 0) }
@@ -85485,7 +85490,7 @@ index 0000000..444cc66
 +            } else if hidden {
 +                parts.append("xattr hidden (3 zero bytes; remove errno \(removeErrno))")
 +            } else {
-+                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); set rc \(setResult) errno \(setErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)))")
++                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); set rc \(setResult) errno \(setErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)); kflags 0x\(String(effectiveFlags, radix: 16)) ok \(kernelFlagsOK ? 1 : 0))")
 +            }
 +            if !metadataRestored {
 +                parts.append("metadata restore warning")
