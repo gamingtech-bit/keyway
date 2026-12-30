@@ -74799,10 +74799,10 @@ index 0000000..63b4abe
 +int tb_selftest(void) { return tr_selftest(); }
 diff --git a/SideStore/Vendor/Lara/kexploit/terminus_runtime/terminus_ane_read.m b/SideStore/Vendor/Lara/kexploit/terminus_runtime/terminus_ane_read.m
 new file mode 100644
-index 0000000..5e9b4a4
+index 0000000..4131c55
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/kexploit/terminus_runtime/terminus_ane_read.m
-@@ -0,0 +1,694 @@
+@@ -0,0 +1,695 @@
 +#import "terminus_internal.h"
 +
 +#import <mach/mach_host.h>
@@ -74811,10 +74811,11 @@ index 0000000..5e9b4a4
 +
 +static const NSUInteger kHostVMInfo64PrimeCalls = 16;
 +
-+_Static_assert(sizeof(vm_statistics64_data_t) == 0x1a0,
++// iOS 27 HOST_VM_INFO64 is 104 words / 0x1a0 bytes. Use an explicit buffer so
++// this still compiles against the smaller iOS 26 SDK struct.
++enum { LARA_HOST_VM_INFO64_COUNT = 0x68 };
++_Static_assert(LARA_HOST_VM_INFO64_COUNT * sizeof(uint32_t) == 0x1a0,
 +               "24B156 HOST_VM_INFO64 layout changed");
-+_Static_assert(HOST_VM_INFO64_COUNT == 0x68,
-+               "24B156 HOST_VM_INFO64 count changed");
 +
 +static BOOL UsesComposedExactWrite(const KRWTarget *target) {
 +    return target && target->transientZeroWrite;
@@ -74829,19 +74830,19 @@ index 0000000..5e9b4a4
 +                                kern_return_t *lastReturn,
 +                                mach_msg_type_number_t *lastCount) {
 +    if (calls == 0) calls = 1;
-+    vm_statistics64_data_t stats = {0};
++    uint32_t stats[LARA_HOST_VM_INFO64_COUNT] = {0};
 +    kern_return_t result = KERN_FAILURE;
 +    mach_msg_type_number_t count = 0;
 +    for (NSUInteger index = 0; index < calls; ++index) {
 +        memset(&stats, 0, sizeof(stats));
-+        count = HOST_VM_INFO64_COUNT;
++        count = LARA_HOST_VM_INFO64_COUNT;
 +        result = host_statistics64(mach_host_self(), HOST_VM_INFO64,
 +                                   (host_info64_t)&stats, &count);
-+        if (result != KERN_SUCCESS || count != HOST_VM_INFO64_COUNT) break;
++        if (result != KERN_SUCCESS || count != LARA_HOST_VM_INFO64_COUNT) break;
 +    }
 +    if (lastReturn) *lastReturn = result;
 +    if (lastCount) *lastCount = count;
-+    if (result != KERN_SUCCESS || count != HOST_VM_INFO64_COUNT) return nil;
++    if (result != KERN_SUCCESS || count != LARA_HOST_VM_INFO64_COUNT) return nil;
 +    return [NSData dataWithBytes:&stats length:sizeof(stats)];
 +}
 +
@@ -76943,10 +76944,10 @@ index 0000000..e1587cb
 +}
 diff --git a/SideStore/Vendor/Lara/kexploit/terminus_runtime/terminus_bulk.m b/SideStore/Vendor/Lara/kexploit/terminus_runtime/terminus_bulk.m
 new file mode 100644
-index 0000000..1d02148
+index 0000000..5fae4bd
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/kexploit/terminus_runtime/terminus_bulk.m
-@@ -0,0 +1,1026 @@
+@@ -0,0 +1,1030 @@
 +#import "terminus_internal.h"
 +
 +#import <mach/mach.h>
@@ -76966,8 +76967,12 @@ index 0000000..1d02148
 +static const size_t kObservedWriteBufferLimit = 1U << 20;
 +#endif
 +
-+_Static_assert(HOST_VM_INFO64_COUNT == 0x68,
-+               "24B156 HOST_VM_INFO64 count changed");
++// Built against the iOS 27 SDK this equals LARA_HOST_VM_INFO64_COUNT (0x68 words /
++// 0x1a0 bytes). Spell it out so the Xcode 26.6 / iOS 26 SDK fallback build uses
++// the same runtime count the iOS 27 kernel expects.
++enum { LARA_HOST_VM_INFO64_COUNT = 0x68 };
++_Static_assert(LARA_HOST_VM_INFO64_COUNT * sizeof(uint32_t) == 0x1a0,
++               "24B156 HOST_VM_INFO64 size changed");
 +
 +static BOOL BulkUsesComposedExactWrite(const KRWTarget *target) {
 +    return target && target->transientZeroWrite;
@@ -76994,7 +76999,7 @@ index 0000000..1d02148
 +    host_flavor_t flavor, mach_msg_type_number_t expectedCount,
 +    NSUInteger calls, uint32_t *out,
 +    mach_msg_type_number_t *lastCount) {
-+    if (expectedCount == 0 || expectedCount > HOST_VM_INFO64_COUNT) {
++    if (expectedCount == 0 || expectedCount > LARA_HOST_VM_INFO64_COUNT) {
 +        return KERN_FAILURE;
 +    }
 +    if (calls == 0) calls = 1;
@@ -77015,8 +77020,8 @@ index 0000000..1d02148
 +    host_flavor_t flavor, mach_msg_type_number_t expectedCount,
 +    NSUInteger calls, kern_return_t *lastReturn,
 +    mach_msg_type_number_t *lastCount) {
-+    if (expectedCount == 0 || expectedCount > HOST_VM_INFO64_COUNT) return nil;
-+    uint32_t words[HOST_VM_INFO64_COUNT] = {0};
++    if (expectedCount == 0 || expectedCount > LARA_HOST_VM_INFO64_COUNT) return nil;
++    uint32_t words[LARA_HOST_VM_INFO64_COUNT] = {0};
 +    mach_msg_type_number_t count = 0;
 +    kern_return_t result = BulkHostStatisticsFill(
 +        flavor, expectedCount, calls, words, &count);
@@ -77109,8 +77114,8 @@ index 0000000..1d02148
 +        _target.bulkReadAckDataBase == 0 ||
 +        _target.bulkReadAckFlavor == 0 ||
 +        _target.bulkReadAckCount == 0 ||
-+        _target.bulkReadCount > HOST_VM_INFO64_COUNT ||
-+        _target.bulkReadAckCount > HOST_VM_INFO64_COUNT ||
++        _target.bulkReadCount > LARA_HOST_VM_INFO64_COUNT ||
++        _target.bulkReadAckCount > LARA_HOST_VM_INFO64_COUNT ||
 +        windowSize != 16 || ackWindowSize < sizeof(uint64_t) ||
 +        ackWindowSize > kBulkPageSize ||
 +        __builtin_add_overflow(_target.bulkReadControlBase,
@@ -77477,7 +77482,7 @@ index 0000000..1d02148
 +            return NO;
 +        }
 +
-+        uint32_t words[HOST_VM_INFO64_COUNT] = {0};
++        uint32_t words[LARA_HOST_VM_INFO64_COUNT] = {0};
 +        mach_msg_type_number_t hostCount = 0;
 +        kern_return_t hostReturn = BulkHostStatisticsFill(
 +            _target.bulkReadFlavor, _target.bulkReadCount, 1,
@@ -77527,7 +77532,7 @@ index 0000000..1d02148
 +            return [self fail:@"observed write poll limit reached"
 +                             code:87 error:error];
 +        }
-+        uint32_t words[HOST_VM_INFO64_COUNT] = {0};
++        uint32_t words[LARA_HOST_VM_INFO64_COUNT] = {0};
 +        mach_msg_type_number_t hostCount = 0;
 +        kern_return_t hostReturn = BulkHostStatisticsFill(
 +            _target.bulkReadFlavor, _target.bulkReadCount, 1,
