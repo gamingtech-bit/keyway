@@ -452,7 +452,7 @@ index 804a3af..d0c2ee7 100644
          case .activate:
              return UserDefaults.standard.isLegacyDeactivationSupported ? activateLegacy : activate
 diff --git a/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift b/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
-index e0e2399..1051799 100644
+index e0e2399..9d59379 100644
 --- a/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
 +++ b/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
 @@ -27,7 +27,8 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
@@ -465,7 +465,36 @@ index e0e2399..1051799 100644
          }
  
          let effectiveBundleId = self.context.targetBundleIdentifier
-@@ -115,28 +116,13 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
+@@ -50,7 +51,27 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
+ 
+         let team = try await AuthManager.shared.getAuthenticatedTeam()
+         self.debugLog("[FetchProvisioningProfiles] Executing for app \(targetAppBundle.bundleIdentifier), targetBundleID: \(effectiveBundleId), team: \(team.identifier), useMainProfile: \(self.context.useMainProfile)")
+-        
++
++        // Refreshing an existing app whose current provisioning profile is still valid for this
++        // team and device does not need a portal round-trip (and must not try to register a new
++        // App ID when the free account is already at the 10 App IDs/week limit).
++        if self.context.installedApp != nil, !self.context.isStoreUpdate,
++           let existingProfile = targetAppBundle.provisioningProfile,
++           existingProfile.teamIdentifier == team.identifier,
++           existingProfile.expirationDate > Date()
++        {
++            var profiles = [effectiveBundleId: existingProfile]
++            if !self.context.useMainProfile, !appExtensions.isEmpty {
++                for appExtension in appExtensions {
++                    let updatedExtensionBundleId = appExtension.bundleIdentifier.replacingOccurrences(of: targetAppBundle.bundleIdentifier, with: effectiveBundleId)
++                    profiles[updatedExtensionBundleId] = existingProfile
++                }
++            }
++            self.setProgress(100)
++            self.debugLog("[FetchProvisioningProfiles] Reusing existing valid profile for \(effectiveBundleId) (expires \(existingProfile.expirationDate))")
++            return profiles
++        }
++
+         self.setProgress(10)
+ 
+         self.debugLog("[FetchProvisioningProfiles] Preparing main provisioning profile for \(targetAppBundle.bundleIdentifier)...")
+@@ -115,28 +136,13 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
                  return nil
              }
              
