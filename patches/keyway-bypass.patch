@@ -452,7 +452,7 @@ index 804a3af..d0c2ee7 100644
          case .activate:
              return UserDefaults.standard.isLegacyDeactivationSupported ? activateLegacy : activate
 diff --git a/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift b/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
-index e0e2399..8d55705 100644
+index e0e2399..1051799 100644
 --- a/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
 +++ b/SideStore/Core/Operations/PipelineOperations/FetchProvisioningProfilesOperation.swift
 @@ -27,7 +27,8 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
@@ -465,6 +465,41 @@ index e0e2399..8d55705 100644
          }
  
          let effectiveBundleId = self.context.targetBundleIdentifier
+@@ -115,28 +116,13 @@ class FetchProvisioningProfilesOperation: BasePipelineOperation<InstallAppOperat
+                 return nil
+             }
+             
+-            // Teams match if installedApp.team has same identifier as team (or team is nil)
+-            // AND installedApp.resignedBundleIdentifier actually contains the team's identifier.
+-            let teamsMatch = (installedApp.team?.identifier == team.identifier || installedApp.team == nil)
+-                             && installedApp.resignedBundleIdentifier.contains(team.identifier)
+-            
+-            self.verboseLog("[FetchProvisioningProfiles] preferredBundleID check: app=\(targetAppBundle.bundleIdentifier), installedResignedID=\(installedApp.resignedBundleIdentifier), installedTeam=\(installedApp.team?.identifier ?? "nil"), targetTeam=\(team.identifier), teamsMatch=\(teamsMatch)")
+-
+-            // TODO: @mahee96: Try to keep the debug build and release build operations similar, refactor later with proper reasoning
+-            //                 for now, restricted it to debug on simulator only
+-            #if DEBUG && targetEnvironment(simulator)
+-
+-            let result = teamsMatch ? installedApp.resignedBundleIdentifier : nil
+-            self.debugLog("[FetchProvisioningProfiles] preferredBundleID result (DEBUG simulator): \(result ?? "nil")")
++            // Keep the installed app's existing signed bundle identifier. Requiring it to contain
++            // the current team ID forced a brand-new App ID (max-10 error) for apps installed via
++            // iLoader or with a previous team ID, even though the existing App ID still works.
++            let existingResignedID = installedApp.resignedBundleIdentifier
++            let result = existingResignedID.isEmpty ? nil : existingResignedID
++            self.verboseLog("[FetchProvisioningProfiles] preferredBundleID check: app=\(targetAppBundle.bundleIdentifier), installedResignedID=\(existingResignedID), installedTeam=\(installedApp.team?.identifier ?? "nil"), targetTeam=\(team.identifier), using=\(result ?? "nil")")
+             return result
+-
+-            #else
+-            
+-            let result = teamsMatch ? installedApp.resignedBundleIdentifier : nil
+-            self.debugLog("[FetchProvisioningProfiles] preferredBundleID result: \(result ?? "nil")")
+-            return result
+-            
+-            #endif
+         }
+     }
+     
 diff --git a/SideStore/Core/Theme/ThemeManager.swift b/SideStore/Core/Theme/ThemeManager.swift
 index 44e99c3..ac95346 100644
 --- a/SideStore/Core/Theme/ThemeManager.swift
@@ -71098,10 +71133,10 @@ index 0000000..532bdbf
 +}
 diff --git a/SideStore/Vendor/Lara/kexploit/pe/sbx.h b/SideStore/Vendor/Lara/kexploit/pe/sbx.h
 new file mode 100644
-index 0000000..7956e8c
+index 0000000..6effd27
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/kexploit/pe/sbx.h
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,22 @@
 +//
 +//  sbx.h
 +//  lara
@@ -71119,16 +71154,17 @@ index 0000000..7956e8c
 +uint64_t sbx_gettoken(pid_t pid);
 +char *sbx_copytoken(pid_t pid);
 +char *sbx_issue_token(const char *extension_class, const char *path);
++int64_t sbx_grant_path(const char *path);
 +void sbx_freestr(char *s);
 +int sbx_elevate(void);
 +
 +#endif /* sbx_h */
 diff --git a/SideStore/Vendor/Lara/kexploit/pe/sbx.m b/SideStore/Vendor/Lara/kexploit/pe/sbx.m
 new file mode 100644
-index 0000000..4f75135
+index 0000000..dd7dcb4
 --- /dev/null
 +++ b/SideStore/Vendor/Lara/kexploit/pe/sbx.m
-@@ -0,0 +1,1111 @@
+@@ -0,0 +1,1145 @@
 +//
 +//  sbx.m
 +//  lara
@@ -71937,6 +71973,40 @@ index 0000000..4f75135
 +    }
 +
 +    return copy;
++}
++
++// Issue + consume a read-write sandbox extension for one exact path. On iOS 27 the broad
++// "/" token does not cover another app's bundle under Bundle/Application for xattr writes;
++// a grant minted for the exact bundle path does (same approach as Samae/Terminus).
++int64_t sbx_grant_path(const char *path) {
++    if (!path || !path[0]) return -1;
++
++    void *h = dlopen("libsandbox.dylib", RTLD_NOW);
++    if (!h) h = dlopen("/usr/lib/libsandbox.dylib", RTLD_NOW);
++    if (!h) return -1;
++
++    sandbox_extension_issue_file_t issue =
++        (sandbox_extension_issue_file_t)dlsym(h, "sandbox_extension_issue_file");
++    if (!issue) return -1;
++
++    errno = 0;
++    char *token = issue("com.apple.app-sandbox.read-write", path, 0);
++    if (!token) {
++        sbx_log("grant path=%s issue refused errno=%d", path, errno);
++        return -1;
++    }
++
++    errno = 0;
++    int64_t handle = sandbox_extension_consume(token);
++    int consume_errno = errno;
++    free(token);
++    if (handle < 0) {
++        sbx_log("grant path=%s consume refused errno=%d", path, consume_errno);
++        return -1;
++    }
++
++    sbx_log("grant path=%s handle=%lld", path, (long long)handle);
++    return handle;
 +}
 +
 +#pragma mark - iOS 16
@@ -84955,10 +85025,10 @@ index 947370a..e9006e8 100644
          checkboxButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..fe36300
+index 0000000..725354a
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,589 @@
+@@ -0,0 +1,594 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -85396,6 +85466,11 @@ index 0000000..fe36300
 +            let blockingFlagMask: UInt32 = 0x001f_ffff
 +            let flagsToClear = effectiveFlags & blockingFlagMask
 +
++            // The broad "/" extension does not cover another app's bundle for xattr writes on
++            // iOS 27; mint and consume a read-write grant for this exact bundle path first.
++            let grantHandle = bundlePath.withCString { sbx_grant_path($0) }
++            let granted = grantHandle >= 0
++
 +            errno = 0
 +            let ownResult = bundlePath.withCString { apfs_own($0, 501, 501) }
 +            let ownErrno = errno
@@ -85529,7 +85604,7 @@ index 0000000..fe36300
 +            } else if hidden {
 +                parts.append("xattr hidden (3 zero bytes; remove errno \(removeErrno))")
 +            } else {
-+                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); set rc \(setResult) errno \(setErrno); fd rm rc \(fdRemoveResult) errno \(fdRemoveErrno); fd set rc \(fdSetResult) errno \(fdSetErrno); mod rc \(modeResult) errno \(modeErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)); kflags 0x\(String(effectiveFlags, radix: 16)) ok \(kernelFlagsOK ? 1 : 0))")
++                parts.append("xattr still present (grant \(granted ? 1 : 0); remove rc \(removeResult) errno \(removeErrno); set rc \(setResult) errno \(setErrno); fd rm rc \(fdRemoveResult) errno \(fdRemoveErrno); fd set rc \(fdSetResult) errno \(fdSetErrno); mod rc \(modeResult) errno \(modeErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)); kflags 0x\(String(effectiveFlags, radix: 16)) ok \(kernelFlagsOK ? 1 : 0))")
 +            }
 +            if !metadataRestored {
 +                parts.append("metadata restore warning")
