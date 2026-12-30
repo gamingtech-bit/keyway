@@ -84972,10 +84972,10 @@ index 947370a..e9006e8 100644
          checkboxButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..0559636
+index 0000000..91899a0
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,533 @@
+@@ -0,0 +1,560 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -85418,13 +85418,9 @@ index 0000000..0559636
 +            let ownResult = bundlePath.withCString { apfs_own($0, 501, 501) }
 +            let ownErrno = errno
 +
-+            errno = 0
-+            let modeResult = bundlePath.withCString { apfs_mod($0, mode_t(S_IFDIR | 0o755)) }
-+            let modeErrno = errno
-+
 +            var flagsChanged = false
 +            var flagResult: Int32 = 0
-+            if ownResult == 0, modeResult == 0, flagsToClear != 0 {
++            if ownResult == 0, flagsToClear != 0 {
 +                let newFlags = effectiveFlags & ~blockingFlagMask
 +                flagResult = bundlePath.withCString { apfs_set_flags($0, newFlags) }
 +                flagsChanged = flagResult == 0
@@ -85434,32 +85430,63 @@ index 0000000..0559636
 +            var removeErrno: Int32 = 0
 +            var setResult: Int32 = -1
 +            var setErrno: Int32 = 0
-+            if ownResult == 0, modeResult == 0, flagsToClear == 0 || flagsChanged {
++            let zeroMarker = [UInt8](repeating: 0, count: 3)
++            let prepOK = ownResult == 0 && (flagsToClear == 0 || flagsChanged)
++            if prepOK {
 +                errno = 0
 +                removeResult = bundlePath.withCString { removexattr($0, key, 0) }
 +                removeErrno = errno
 +                // SparseBox fallback: some bundles refuse removal but accept overwriting the
 +                // marker with a 3-byte zero value (installd ignores values shorter than 4 bytes).
 +                if removeResult != 0, removeErrno != ENOATTR {
-+                    let zero = [UInt8](repeating: 0, count: 3)
 +                    errno = 0
 +                    setResult = bundlePath.withCString { path in
-+                        zero.withUnsafeBytes { raw in
-+                            setxattr(path, key, raw.baseAddress, zero.count, 0, 0)
++                        zeroMarker.withUnsafeBytes { raw in
++                            setxattr(path, key, raw.baseAddress, zeroMarker.count, 0, 0)
 +                        }
 +                    }
 +                    setErrno = errno
 +                }
 +            } else {
-+                parts.append("apfs prep failed (own rc \(ownResult) errno \(ownErrno); mode rc \(modeResult) errno \(modeErrno); flags rc \(flagResult))")
++                parts.append("apfs prep failed (own rc \(ownResult) errno \(ownErrno); flags rc \(flagResult))")
 +            }
 +
-+            // Put the bundle directory back exactly as it was: ownership, mode and flags.
++            // v1.0.26 behaviour (owner change only, no mode write) bypassed apps on user devices
++            // while PR #169's mode write still failed; if own-only was refused, retry once after
++            // apfs_mod(0755).
++            var modeResult: Int32 = 0
++            var modeErrno: Int32 = 0
++            var modeChanged = false
++            let firstAttemptWorked = removeResult == 0 || removeErrno == ENOATTR || setResult == 0
++            if prepOK, !firstAttemptWorked {
++                errno = 0
++                modeResult = bundlePath.withCString { apfs_mod($0, mode_t(S_IFDIR | 0o755)) }
++                modeErrno = errno
++                if modeResult == 0 {
++                    modeChanged = true
++                    errno = 0
++                    removeResult = bundlePath.withCString { removexattr($0, key, 0) }
++                    removeErrno = errno
++                    setResult = -1
++                    setErrno = 0
++                    if removeResult != 0, removeErrno != ENOATTR {
++                        errno = 0
++                        setResult = bundlePath.withCString { path in
++                            zeroMarker.withUnsafeBytes { raw in
++                                setxattr(path, key, raw.baseAddress, zeroMarker.count, 0, 0)
++                            }
++                        }
++                        setErrno = errno
++                    }
++                }
++            }
++
++            // Put the bundle directory back exactly as it was: ownership, mode (if changed) and flags.
 +            var metadataRestored = true
 +            if originalUID != 501 || originalGID != 501 {
 +                if bundlePath.withCString({ apfs_own($0, originalUID, originalGID) }) != 0 { metadataRestored = false }
 +            }
-+            if bundlePath.withCString({ apfs_mod($0, originalMode) }) != 0 { metadataRestored = false }
++            if modeChanged, bundlePath.withCString({ apfs_mod($0, originalMode) }) != 0 { metadataRestored = false }
 +            if flagsChanged, bundlePath.withCString({ apfs_set_flags($0, effectiveFlags) }) != 0 { metadataRestored = false }
 +
 +            errno = 0
@@ -85490,7 +85517,7 @@ index 0000000..0559636
 +            } else if hidden {
 +                parts.append("xattr hidden (3 zero bytes; remove errno \(removeErrno))")
 +            } else {
-+                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); set rc \(setResult) errno \(setErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)); kflags 0x\(String(effectiveFlags, radix: 16)) ok \(kernelFlagsOK ? 1 : 0))")
++                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); set rc \(setResult) errno \(setErrno); mod rc \(modeResult) errno \(modeErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)); kflags 0x\(String(effectiveFlags, radix: 16)) ok \(kernelFlagsOK ? 1 : 0))")
 +            }
 +            if !metadataRestored {
 +                parts.append("metadata restore warning")
