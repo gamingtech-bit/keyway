@@ -84955,10 +84955,10 @@ index 947370a..e9006e8 100644
          checkboxButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 diff --git a/SideStore/Views/Keyway/KeywayBypassManager.swift b/SideStore/Views/Keyway/KeywayBypassManager.swift
 new file mode 100644
-index 0000000..91899a0
+index 0000000..fe36300
 --- /dev/null
 +++ b/SideStore/Views/Keyway/KeywayBypassManager.swift
-@@ -0,0 +1,560 @@
+@@ -0,0 +1,589 @@
 +//
 +//  KeywayBypassManager.swift
 +//  Keyway
@@ -85391,10 +85391,9 @@ index 0000000..91899a0
 +            var kernelFlags: UInt32 = 0
 +            let kernelFlagsOK = bundlePath.withCString { apfs_get_flags($0, &kernelFlags) } == 0
 +            let effectiveFlags = kernelFlagsOK ? kernelFlags : originalFlags
-+            // UF_IMMUTABLE | UF_APPEND | SF_IMMUTABLE | SF_APPEND | SF_RESTRICTED block xattr
-+            // edits even for the file owner; chown alone still leaves removexattr at EPERM
-+            // (lara-f2 PR #169). Clear them for the patch pass and restore afterwards.
-+            let blockingFlagMask: UInt32 = 0x0000_0002 | 0x0000_0004 | 0x0002_0000 | 0x0004_0000 | 0x0008_0000
++            // Clear every mutable BSD flag (UF_* incl. UF_APPEND/UF_TRACKED/DATAVAULT and
++            // SF_ARCHIVED/IMMUTABLE/APPEND/RESTRICTED/NOUNLINK) for the pass; restore afterwards.
++            let blockingFlagMask: UInt32 = 0x001f_ffff
 +            let flagsToClear = effectiveFlags & blockingFlagMask
 +
 +            errno = 0
@@ -85434,14 +85433,44 @@ index 0000000..91899a0
 +                parts.append("apfs prep failed (own rc \(ownResult) errno \(ownErrno); flags rc \(flagResult))")
 +            }
 +
++            // Descriptor-based xattr syscalls take a different MAC path than the string-path
++            // variants; try them on the opened bundle directory if the path calls were refused.
++            var fdRemoveResult: Int32 = -1
++            var fdRemoveErrno: Int32 = 0
++            var fdSetResult: Int32 = -1
++            var fdSetErrno: Int32 = 0
++            var worked = removeResult == 0 || removeErrno == ENOATTR || setResult == 0
++            if prepOK, !worked {
++                let fd = bundlePath.withCString { open($0, O_RDONLY | O_DIRECTORY | O_CLOEXEC) }
++                if fd >= 0 {
++                    errno = 0
++                    fdRemoveResult = fremovexattr(fd, key, 0)
++                    fdRemoveErrno = errno
++                    if fdRemoveResult != 0, fdRemoveErrno != ENOATTR {
++                        errno = 0
++                        fdSetResult = zeroMarker.withUnsafeBytes { raw in
++                            fsetxattr(fd, key, raw.baseAddress, zeroMarker.count, 0, 0)
++                        }
++                        fdSetErrno = errno
++                    }
++                    close(fd)
++                    if fdRemoveResult == 0 || fdRemoveErrno == ENOATTR || fdSetResult == 0 {
++                        removeResult = fdRemoveResult
++                        removeErrno = fdRemoveErrno
++                        setResult = fdSetResult
++                        setErrno = fdSetErrno
++                        worked = true
++                    }
++                }
++            }
++
 +            // v1.0.26 behaviour (owner change only, no mode write) bypassed apps on user devices
 +            // while PR #169's mode write still failed; if own-only was refused, retry once after
 +            // apfs_mod(0755).
 +            var modeResult: Int32 = 0
 +            var modeErrno: Int32 = 0
 +            var modeChanged = false
-+            let firstAttemptWorked = removeResult == 0 || removeErrno == ENOATTR || setResult == 0
-+            if prepOK, !firstAttemptWorked {
++            if prepOK, !worked {
 +                errno = 0
 +                modeResult = bundlePath.withCString { apfs_mod($0, mode_t(S_IFDIR | 0o755)) }
 +                modeErrno = errno
@@ -85500,7 +85529,7 @@ index 0000000..91899a0
 +            } else if hidden {
 +                parts.append("xattr hidden (3 zero bytes; remove errno \(removeErrno))")
 +            } else {
-+                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); set rc \(setResult) errno \(setErrno); mod rc \(modeResult) errno \(modeErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)); kflags 0x\(String(effectiveFlags, radix: 16)) ok \(kernelFlagsOK ? 1 : 0))")
++                parts.append("xattr still present (remove rc \(removeResult) errno \(removeErrno); set rc \(setResult) errno \(setErrno); fd rm rc \(fdRemoveResult) errno \(fdRemoveErrno); fd set rc \(fdSetResult) errno \(fdSetErrno); mod rc \(modeResult) errno \(modeErrno); get rc \(remaining) errno \(getErrno); flags 0x\(String(originalFlags, radix: 16)); kflags 0x\(String(effectiveFlags, radix: 16)) ok \(kernelFlagsOK ? 1 : 0))")
 +            }
 +            if !metadataRestored {
 +                parts.append("metadata restore warning")
